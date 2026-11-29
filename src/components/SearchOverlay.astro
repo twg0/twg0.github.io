@@ -1,0 +1,602 @@
+---
+/**
+ * 全屏검색模态(液态玻璃):body 直子级,与导航平级。
+ * 不放导航里的原因:嵌在胶囊内时,背板的 backdrop-filter 被导航的层叠
+ * 上下文困住(模糊只罩导航),且鼠标事件沿 DOM 冒泡必经胶囊(dock 波纹
+ * 在模态开着时仍被触发)。
+ *
+ * 打开:导航검색钮 / 移动面板검색条(都是 [data-search-trigger],事件委托)
+ *      / 快捷键 Ctrl+K 或 /(非输入态)。
+ * 关闭:Esc / 点背板 / 结果跳转;关闭后焦点还回触发钮。
+ *
+ * 数据:/search.json(首次打开懒加载,模块级缓存,换页不重取)。
+ * 匹配:Fuse.js(threshold 0.15 + ignoreLocation + 全量命中区间);
+ * 排名:相关度 × 长度归一 ÷ 命中计数加成 + 三条规则加成。每篇文章一行。
+ */
+import Icon from './Icon.astro';
+---
+
+<div class="search-overlay" data-search-overlay hidden>
+  <div class="search-backdrop" aria-hidden="true"></div>
+  <div
+    class="search-modal"
+    id="search-modal"
+    data-search-context
+    role="dialog"
+    aria-modal="true"
+    aria-label="글 검색"
+  >
+    <div class="search-input-row">
+      <Icon name="search" size={18} />
+      <input
+        type="search"
+        placeholder="제목, 태그, 본문 검색…"
+        aria-label="글 검색"
+        autocomplete="off"
+        data-search-input
+        role="combobox"
+        aria-expanded="false"
+        aria-controls="search-results"
+        aria-activedescendant=""
+      />
+      <kbd class="search-esc font-mono" aria-hidden="true">esc</kbd>
+    </div>
+    <ul class="search-results" id="search-results" role="listbox" data-search-results></ul>
+    <div class="search-foot font-mono" data-search-foot></div>
+  </div>
+</div>
+
+<style>
+  .search-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200; /* 高于导航(100) */
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: min(14vh, 140px);
+  }
+
+  .search-overlay[hidden] {
+    display: none;
+  }
+
+  .search-backdrop {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in oklab, var(--color-canvas) 55%, transparent);
+    backdrop-filter: blur(14px) saturate(1.15);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    opacity: 0;
+    transition: opacity 0.22s ease;
+  }
+
+  :global(html[data-theme='dark']) .search-backdrop {
+    background: rgba(12, 14, 12, 0.45);
+  }
+
+  .search-modal {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(820px, 94vw);
+    min-height: 360px;
+    max-height: 72vh;
+    border-radius: 20px;
+    border: 1px solid color-mix(in oklab, var(--color-border) 70%, transparent);
+    /* 液态玻璃:半透明表面 + 强模糊 + 轻微提饱和 */
+    background: color-mix(in oklab, var(--color-surface) 68%, transparent);
+    backdrop-filter: blur(28px) saturate(1.6);
+    -webkit-backdrop-filter: blur(28px) saturate(1.6);
+    box-shadow: 0 40px 120px rgba(20, 25, 20, 0.18);
+    opacity: 0;
+    transform: translateY(-14px) scale(0.98);
+    transition:
+      opacity 0.2s ease,
+      transform 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  :global(html[data-theme='dark']) .search-modal {
+    background: color-mix(in oklab, var(--color-surface) 58%, transparent);
+    box-shadow: 0 40px 120px rgba(0, 0, 0, 0.5);
+  }
+
+  .search-overlay.is-open .search-backdrop {
+    opacity: 1;
+  }
+
+  .search-overlay.is-open .search-modal {
+    opacity: 1;
+    transform: none;
+  }
+
+  .search-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 20px 24px;
+    color: var(--color-muted);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .search-input-row input {
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--color-text);
+    font-family: var(--font-ui);
+    font-size: 18px;
+  }
+
+  .search-input-row input::placeholder {
+    color: var(--color-muted);
+    opacity: 0.7;
+  }
+
+  /* 去掉 webkit 검색框自带的清除钮,保持视觉干净 */
+  .search-input-row input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .search-esc {
+    padding: 3px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 5px;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+
+  /* 结果列表与底栏:结果行是客户端渲染的(没有组件作用域属性),走全局选择器 */
+  :global(.search-results) {
+    list-style: none;
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+  }
+
+  :global(.search-results:empty) {
+    display: none;
+  }
+
+  :global(.search-foot) {
+    padding: 10px 24px;
+    border-top: 1px solid var(--color-border);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-label);
+    letter-spacing: 0.03em;
+    color: var(--color-muted);
+  }
+
+  :global(.search-foot:empty) {
+    display: none;
+  }
+
+  :global(.search-results .sr-item) {
+    display: block;
+    padding: 14px 18px;
+    border-radius: var(--radius-sm);
+  }
+
+  :global(.search-results .sr-item:hover),
+  :global(.search-results .sr-item.active) {
+    background: var(--color-accent-soft);
+  }
+
+  :global(.search-results .sr-title) {
+    display: block;
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.5;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+  }
+
+  :global(.search-results .sr-snippet) {
+    display: block;
+    margin-top: 3px;
+    font-size: var(--text-md);
+    font-weight: var(--weight-label);
+    line-height: 1.65;
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
+  }
+
+  :global(.search-results .sr-meta) {
+    display: block;
+    margin-top: 5px;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-label);
+    letter-spacing: 0.03em;
+    color: var(--color-muted);
+  }
+
+  :global(.search-results mark) {
+    padding: 0 1px;
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--color-accent) 16%, transparent);
+    color: var(--color-accent-text);
+  }
+
+  :global(html[data-theme='dark'] .search-results mark) {
+    background: color-mix(in oklab, var(--color-accent) 30%, transparent);
+    color: var(--color-text);
+  }
+
+  @media (max-width: 768px) {
+    .search-overlay {
+      padding-top: 12vh;
+    }
+  }
+</style>
+
+<script>
+  import type Fuse from 'fuse.js';
+  import type { FuseResult, FuseResultMatch } from 'fuse.js';
+
+  interface SearchDoc {
+    slug: string;
+    title: string;
+    description: string;
+    category: string;
+    tags: string[];
+    pubDate: string;
+    body: string;
+  }
+
+  const BASE = import.meta.env.BASE_URL.replace(/\/+$/, '');
+  const SENT_ENDS = new Set(['。', '!', '?', '！', '？', '；', ';', '\n']);
+  const SNIPPET_MAX = 80;
+
+  // 模块级缓存:换页(软导航)不重取索引
+  let docsPromise: Promise<SearchDoc[]> | null = null;
+  let fusePromise: Promise<{ fuse: Fuse<SearchDoc>; docs: SearchDoc[] }> | null = null;
+
+  function loadDocs(): Promise<SearchDoc[]> {
+    docsPromise ??= fetch(`${BASE}/search.json`).then((r) => r.json());
+    return docsPromise;
+  }
+
+  async function ensureEngine() {
+    fusePromise ??= Promise.all([import('fuse.js'), loadDocs()]).then(
+      ([{ default: Fuse }, docs]) => ({
+        docs,
+        fuse: new Fuse<SearchDoc>(docs, {
+          keys: [
+            { name: 'title', weight: 5 },
+            { name: 'tags', weight: 3 },
+            { name: 'category', weight: 3 },
+            { name: 'description', weight: 2 },
+            { name: 'body', weight: 1 },
+          ],
+          threshold: 0.15,
+          ignoreLocation: true,
+          includeMatches: true,
+          findAllMatches: true,
+        }),
+      }),
+    );
+    return fusePromise;
+  }
+
+  /** 命中计数:某字段被命中的区间数(模糊命中也计入) */
+  function fieldHits(result: FuseResult<SearchDoc>, key: string): number {
+    return (
+      result.matches
+        ?.filter((m) => m.key === key)
+        .reduce((n, m) => n + m.indices.length, 0) ?? 0
+    );
+  }
+
+  /**
+   * F+ 排名:Fuse 相关度之上叠可解释的确定性加成。
+   * - 标题/摘要命中次数线性奖励(封顶 4 次);正文命中次数取对数(防刷屏)
+   * - 正文长度归一:长文不天然占优
+   * - 标题精确包含 / 标签或分类精确等于 / 多字段命中,三条规则加成
+   * 分数越低越好(Fuse 约定),同分时新文章在前。
+   */
+  function rank(results: FuseResult<SearchDoc>[], query: string): FuseResult<SearchDoc>[] {
+    const q = query.toLowerCase();
+    return results
+      .map((r) => {
+        const boost =
+          (1 + 0.5 * Math.min(fieldHits(r, 'title'), 4) + 0.25 * Math.min(fieldHits(r, 'description'), 4)) *
+          (1 + 0.6 * Math.log(1 + fieldHits(r, 'body')));
+        const lenPenalty = Math.max(0.7, Math.log(1 + r.item.body.length / 1000));
+        let final = ((r.score ?? 0) * lenPenalty) / boost;
+        if (r.item.title.toLowerCase().includes(q)) final *= 0.35;
+        if (r.item.tags.some((t) => t.toLowerCase() === q) || r.item.category.toLowerCase() === q)
+          final *= 0.6;
+        if (new Set(r.matches?.map((m) => m.key)).size >= 2) final *= 0.85;
+        return { r, final };
+      })
+      .sort(
+        (a, b) => a.final - b.final || b.r.item.pubDate.localeCompare(a.r.item.pubDate),
+      )
+      .map((x) => x.r);
+  }
+
+  /** 含 [from,to) 命中的整句区间;句子超过 80 字才以命中点为中心截断 */
+  function sentenceRange(text: string, from: number, to: number): [number, number] {
+    let s = 0;
+    for (let i = from - 1; i >= 0; i--) {
+      if (SENT_ENDS.has(text[i])) {
+        s = i + 1;
+        break;
+      }
+    }
+    let e = text.length;
+    for (let i = to; i < text.length; i++) {
+      if (SENT_ENDS.has(text[i])) {
+        e = i + 1;
+        break;
+      }
+    }
+    if (e - s > SNIPPET_MAX) {
+      const center = Math.floor((from + to) / 2);
+      s = Math.max(s, center - 30);
+      e = Math.min(e, s + SNIPPET_MAX);
+    }
+    return [s, e];
+  }
+
+  function firstSentence(text: string): string {
+    for (let i = 0; i < text.length; i++) {
+      if (SENT_ENDS.has(text[i])) return text.slice(0, i + 1);
+    }
+    return text.length > SNIPPET_MAX ? `${text.slice(0, SNIPPET_MAX)}…` : text;
+  }
+
+  type Ranges = readonly (readonly [number, number])[];
+
+  /** 片段:优先正文中含首个命中的整句,其次摘要命中句,最后摘要首句 */
+  function pickSnippet(result: FuseResult<SearchDoc>): { text: string; ranges: [number, number][] } {
+    const fromField = (key: 'body' | 'description') => {
+      const text = result.item[key];
+      const match: FuseResultMatch | undefined = result.matches?.find(
+        (m) => m.key === key && m.indices.length > 0,
+      );
+      if (!match) return null;
+      const idx = [...match.indices].sort((a, b) => a[0] - b[0]);
+      const [s, e] = sentenceRange(text, idx[0][0], idx[0][1] + 1);
+      const prefix = s > 0 ? '…' : '';
+      const suffix = e < text.length ? '…' : '';
+      const ranges: [number, number][] = [];
+      for (const [a, b] of idx) {
+        const st = Math.max(a, s);
+        const en = Math.min(b + 1, e);
+        if (st < en) ranges.push([st - s + prefix.length, en - s + prefix.length]);
+      }
+      return { text: prefix + text.slice(s, e) + suffix, ranges };
+    };
+    return (
+      fromField('body') ??
+      fromField('description') ?? { text: firstSentence(result.item.description), ranges: [] }
+    );
+  }
+
+  /** 纯 DOM 拼接高亮:文本全部走 textContent,不接 HTML 字符串 */
+  function appendHighlighted(el: HTMLElement, text: string, ranges: [number, number][]) {
+    let pos = 0;
+    for (const [s, e] of [...ranges].sort((a, b) => a[0] - b[0])) {
+      if (s > pos) el.append(document.createTextNode(text.slice(pos, s)));
+      if (e > s) {
+        const mark = document.createElement('mark');
+        mark.textContent = text.slice(s, e);
+        el.append(mark);
+      }
+      pos = Math.max(pos, e);
+    }
+    if (pos < text.length) el.append(document.createTextNode(text.slice(pos)));
+  }
+
+  function buildRow(
+    doc: SearchDoc,
+    snippet: { text: string; ranges: [number, number][] },
+    titleRanges: Ranges | undefined,
+    id: string,
+  ): HTMLLIElement {
+    const li = document.createElement('li');
+    li.setAttribute('role', 'option');
+    li.id = id;
+    const a = document.createElement('a');
+    a.className = 'sr-item';
+    a.href = `${BASE}/posts/${doc.slug}/`;
+
+    const title = document.createElement('span');
+    title.className = 'sr-title';
+    const tRanges: [number, number][] = (titleRanges ?? []).map(([s, e]) => [s, e + 1]);
+    appendHighlighted(title, doc.title, tRanges);
+
+    const snip = document.createElement('span');
+    snip.className = 'sr-snippet';
+    appendHighlighted(snip, snippet.text, snippet.ranges);
+
+    const meta = document.createElement('span');
+    meta.className = 'sr-meta';
+    meta.textContent = [doc.category, ...doc.tags.slice(0, 3), doc.pubDate].join(' · ');
+
+    a.append(title, snip, meta);
+    li.append(a);
+    return li;
+  }
+
+  interface SearchContext {
+    root: HTMLElement;
+    input: HTMLInputElement;
+    list: HTMLUListElement;
+    foot: HTMLElement | null;
+    active: number;
+  }
+
+  function renderRows(ctx: SearchContext, rows: HTMLLIElement[], footText: string) {
+    ctx.list.replaceChildren(...rows);
+    if (ctx.foot) ctx.foot.textContent = footText;
+    ctx.active = -1;
+    ctx.input.setAttribute('aria-activedescendant', '');
+    ctx.input.setAttribute('aria-expanded', rows.length > 0 ? 'true' : 'false');
+  }
+
+  async function runSearch(ctx: SearchContext) {
+    const query = ctx.input.value.trim();
+    const { fuse, docs } = await ensureEngine();
+    // 等待索引期间用户又改了输入,放弃这次渲染
+    if (query !== ctx.input.value.trim()) return;
+
+    if (!query) {
+      const recent = docs.slice(0, 6);
+      renderRows(
+        ctx,
+        recent.map((doc, i) =>
+          buildRow(doc, { text: firstSentence(doc.description), ranges: [] }, undefined, `sr-opt-${i}`),
+        ),
+        docs.length ? `글 ${docs.length}편 · 제목, 태그, 본문 검색` : '아직 글이 없습니다',
+      );
+      return;
+    }
+
+    const ranked = rank(fuse.search(query), query).slice(0, 8);
+    renderRows(
+      ctx,
+      ranked.map((r, i) => {
+        const titleMatch = r.matches?.find((m) => m.key === 'title');
+        return buildRow(r.item, pickSnippet(r), titleMatch?.indices, `sr-opt-${i}`);
+      }),
+      ranked.length ? `검색 결과 ${ranked.length}개` : `「${query}」에 대한 글을 찾지 못했습니다`,
+    );
+  }
+
+  function moveActive(ctx: SearchContext, dir: 1 | -1) {
+    const items = [...ctx.list.querySelectorAll<HTMLElement>('.sr-item')];
+    if (!items.length) return;
+    ctx.active = (ctx.active + dir + items.length) % items.length;
+    items.forEach((el, i) => el.classList.toggle('active', i === ctx.active));
+    const li = items[ctx.active].closest('li');
+    if (li?.id) ctx.input.setAttribute('aria-activedescendant', li.id);
+    items[ctx.active].scrollIntoView({ block: 'nearest' });
+  }
+
+  function openCurrent(ctx: SearchContext) {
+    const items = ctx.list.querySelectorAll<HTMLAnchorElement>('.sr-item');
+    const target = items[ctx.active] ?? items[0];
+    target?.click(); // 走 <a> 原生点击,由 ClientRouter 接管软导航
+  }
+
+  // ---- 模态开关:打开时锁滚动 + 置 data-search-open(导航 dock 据此停摆) ----
+
+  function getOverlay() {
+    return document.querySelector<HTMLElement>('[data-search-overlay]');
+  }
+
+  function closePanel() {
+    const overlay = getOverlay();
+    if (!overlay || overlay.hidden) return;
+    overlay.classList.remove('is-open');
+    delete document.documentElement.dataset.searchOpen;
+    document.body.style.overflow = '';
+    setTimeout(() => (overlay.hidden = true), 220);
+    // 焦点还回触发钮(如果有)
+    document.querySelector<HTMLElement>('[data-search-trigger]')?.focus();
+  }
+
+  async function openPanel() {
+    const overlay = getOverlay();
+    if (!overlay || !overlay.hidden) return;
+    overlay.hidden = false;
+    requestAnimationFrame(() => overlay.classList.add('is-open'));
+    document.documentElement.dataset.searchOpen = '1';
+    document.body.style.overflow = 'hidden';
+    const root = overlay.querySelector<HTMLElement>('[data-search-context]');
+    if (!root) return;
+    const ctx = ctxOf(root);
+    ctx.input.focus();
+    await ensureEngine(); // 预热索引,随后 input 事件或初次渲染接管
+    if (!ctx.input.value.trim()) runSearch(ctx);
+  }
+
+  const contexts = new WeakMap<HTMLElement, SearchContext>();
+
+  function ctxOf(root: HTMLElement): SearchContext {
+    let ctx = contexts.get(root);
+    if (!ctx) {
+      ctx = {
+        root,
+        input: root.querySelector<HTMLInputElement>('[data-search-input]')!,
+        list: root.querySelector<HTMLUListElement>('[data-search-results]')!,
+        foot: root.querySelector<HTMLElement>('[data-search-foot]'),
+        active: -1,
+      };
+      contexts.set(root, ctx);
+    }
+    return ctx;
+  }
+
+  function initSearch() {
+    document.querySelectorAll<HTMLElement>('[data-search-context]').forEach((root) => {
+      if (root.dataset.bound) return;
+      root.dataset.bound = '1';
+      const ctx = ctxOf(root);
+
+      ctx.input.addEventListener('input', () => runSearch(ctx));
+      ctx.input.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          moveActive(ctx, 1);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          moveActive(ctx, -1);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          openCurrent(ctx);
+        }
+      });
+    });
+  }
+
+  let searchGlobalBound = false;
+  function bindSearchGlobal() {
+    if (searchGlobalBound) return;
+    searchGlobalBound = true;
+
+    // 触发:导航검색钮 / 移动面板검색条(委托,换页后自动生效)
+    document.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('[data-search-trigger]')) {
+        e.preventDefault();
+        openPanel();
+        return;
+      }
+      // 点在模态之外的任意处(含背板)关闭
+      if (!t.closest('.search-modal')) closePanel();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closePanel();
+        return;
+      }
+      // 全局唤起:Ctrl/Cmd+K,或非输入态下的 /
+      const typing =
+        e.target instanceof HTMLElement &&
+        (e.target.tagName === 'INPUT' ||
+          e.target.tagName === 'TEXTAREA' ||
+          e.target.isContentEditable);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openPanel();
+      } else if (e.key === '/' && !typing) {
+        e.preventDefault();
+        openPanel();
+      }
+    });
+
+    document.addEventListener('astro:before-swap', closePanel);
+  }
+
+  bindSearchGlobal();
+  document.addEventListener('astro:after-swap', initSearch);
+  document.addEventListener('astro:page-load', initSearch);
+</script>

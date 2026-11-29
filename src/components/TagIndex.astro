@@ -1,0 +1,285 @@
+---
+/**
+ * 태그:支持 索引(网格) / 列表 两种视图切换
+ * - 热度分档:heat = 0.5·√(count/max) + 0.5·排名归一,再 min-max 拉伸铺满色域;
+ *   色相沿色轮长路旅行:靛蓝 → 青 → 绿 → 黄 → 橙 → 褐红(oklch longer hue),
+ *   明度彩度不变;作用于图标与边框(背景不动),由 --heat-pct 驱动
+ * - 冒泡入场:延迟按标签名哈希固定(0~600ms),构建时注入，配置零负担
+ */
+import Icon from './Icon.astro';
+import { u } from '../utils/url';
+
+interface Props {
+  tags: [string, number][];
+}
+
+const { tags } = Astro.props;
+
+const max = Math.max(1, ...tags.map(([, c]) => c));
+const distinct = [...new Set(tags.map(([, c]) => c))].sort((a, b) => a - b);
+
+const rawHeatOf = (count: number) => {
+  const sqrtPart = Math.sqrt(count / max);
+  const rankPart = distinct.length > 1 ? distinct.indexOf(count) / (distinct.length - 1) : 1;
+  return 0.5 * sqrtPart + 0.5 * rankPart;
+};
+
+/* min-max 拉伸:最冷标签吃满靛蓝、最热吃满褐红,中间始终铺满整条色相路线 */
+const raws = tags.map(([, c]) => rawHeatOf(c));
+const minRaw = Math.min(...raws);
+const maxRaw = Math.max(...raws);
+const heatOf = (count: number) =>
+  maxRaw > minRaw ? (rawHeatOf(count) - minRaw) / (maxRaw - minRaw) : 0;
+
+/** 标签名 → 固定伪随机延迟，同一标签每次访问在同一时刻冒泡 */
+const popDelay = (name: string) => {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return h % 600;
+};
+---
+
+<div class="tag-index" data-tag-index>
+  <div class="index-toolbar">
+    <span class="toolbar-hint font-mono">{tags.length}개 태그</span>
+    <div class="view-toggle" role="group" aria-label="보기 방식 전환">
+      <button
+        type="button"
+        class="view-btn is-active"
+        data-view="grid"
+        aria-pressed="true"
+        aria-label="색인 보기"
+        title="색인 보기"
+      >
+        <Icon name="grid" size={15} />
+      </button>
+      <button
+        type="button"
+        class="view-btn"
+        data-view="list"
+        aria-pressed="false"
+        aria-label="목록 보기"
+        title="목록 보기"
+      >
+        <Icon name="list" size={15} />
+      </button>
+    </div>
+  </div>
+
+  <ul class="tag-cloud view-grid" data-tag-cloud>
+    {
+      tags.map(([tag, count]) => {
+        const heat = Math.round(heatOf(count) * 100);
+        return (
+          <li>
+            <a
+              href={u(`/tags/${encodeURIComponent(tag)}`)}
+              class="tag-chip"
+              style={`--heat-pct: ${heat}%; --pop-delay: ${popDelay(tag)}ms`}
+            >
+              <Icon name="tag" size={13} class="chip-tag-icon" />
+              <span class="tag-name">{tag}</span>
+              <span class="tag-count font-mono">{count}</span>
+            </a>
+          </li>
+        );
+      })
+    }
+  </ul>
+</div>
+
+<style>
+  .index-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .toolbar-hint {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+
+  .view-toggle {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+  }
+
+  .view-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 28px;
+    border-radius: 999px;
+    color: var(--color-muted);
+    transition:
+      color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .view-btn:hover {
+    color: var(--color-text);
+  }
+
+  .view-btn.is-active {
+    color: var(--color-accent-text);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .tag-cloud {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .tag-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
+    padding: 8px 15px;
+    /* 柔光玻璃:半透明底 + 背景模糊,热度色相只留在边框与图标上 */
+    background: color-mix(in oklab, var(--color-surface-raised) 62%, transparent);
+    -webkit-backdrop-filter: blur(10px) saturate(1.2);
+    backdrop-filter: blur(10px) saturate(1.2);
+    /* 热度色相:靛蓝 → 青 → 绿 → 黄 → 橙 → 褐红(longer hue 绕色轮长路),
+       明度彩度不变保持同一色系;图标实色,边框 48% 混合 */
+    --heat-hue: color-mix(
+      in oklch longer hue,
+      var(--color-accent) var(--heat-pct, 0%),
+      var(--color-cold)
+    );
+    border: 1px solid color-mix(in oklab, var(--heat-hue) 48%, var(--color-border));
+    border-radius: 999px;
+    color: var(--color-text);
+    font-family: var(--font-ui);
+    font-size: var(--text-md);
+    font-weight: var(--weight-label);
+    max-width: 100%;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .tag-chip:hover {
+    /* 同色淡底:吃自己的热度色,冷标签泛淡蓝、热标签泛淡珊瑚,不再统一跳珊瑚 */
+    border-color: var(--heat-hue);
+    background: color-mix(in oklab, var(--heat-hue) 14%, transparent);
+    transform: translateY(-1px);
+  }
+
+  /* 小标签图标:沿热度色相路线,冷标签靛蓝、热标签褐红 */
+  .tag-chip :global(.chip-tag-icon) {
+    color: var(--heat-hue);
+    flex-shrink: 0;
+    align-self: center;
+  }
+
+  .tag-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 260px;
+  }
+
+  .tag-count {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+
+  /* 冒泡入场:JS+动效允许时先隐藏，转场结束后由 .ready 触发，
+     每个 chip 按 --pop-delay(标签名哈希)在不同时刻弹现 */
+  :global(html[data-typewriter='on']) .tag-cloud.view-grid .tag-chip {
+    opacity: 0;
+  }
+
+  :global(html[data-typewriter='on']) [data-tag-index].ready .tag-cloud.view-grid .tag-chip {
+    opacity: 1;
+    animation: chip-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    animation-delay: var(--pop-delay, 0ms);
+  }
+
+  @keyframes chip-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.5) translateY(6px);
+    }
+  }
+
+  /* 목록 보기 */
+  .tag-cloud.view-list {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .tag-cloud.view-list .tag-chip {
+    width: 100%;
+    justify-content: space-between;
+    border-radius: 0;
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    padding: 13px 6px;
+  }
+
+  .tag-cloud.view-list .tag-chip:hover {
+    background: var(--color-surface-raised);
+    transform: none;
+  }
+</style>
+
+<script>
+  import { countUp } from '../scripts/typewriter';
+
+  function initTagIndex() {
+    document.querySelectorAll<HTMLElement>('[data-tag-index]').forEach((root) => {
+      // 入场门控:astro:page-load 触发于转场开始(updateCallbackDone),
+      // 延迟 420ms 等转场播完再冒泡,否则被转场快照盖住
+      window.setTimeout(() => root.classList.add('ready'), 420);
+
+      const cloud = root.querySelector('[data-tag-cloud]');
+      root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const view = btn.dataset.view!;
+          root.querySelectorAll('[data-view]').forEach((b) => {
+            b.classList.toggle('is-active', b === btn);
+            b.setAttribute('aria-pressed', String(b === btn));
+          });
+          cloud?.classList.toggle('view-grid', view === 'grid');
+          cloud?.classList.toggle('view-list', view === 'list');
+        });
+      });
+
+      // hover / 聚焦时篇数从 0 翻滚到真实值
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) return;
+      root.querySelectorAll<HTMLElement>('.tag-chip').forEach((chip) => {
+        const countEl = chip.querySelector<HTMLElement>('.tag-count');
+        if (!countEl) return;
+        const target = Number(countEl.textContent) || 0;
+        let rolling = false;
+        const roll = () => {
+          if (rolling) return;
+          rolling = true;
+          countUp(countEl, target, 0, 350);
+          window.setTimeout(() => (rolling = false), 380);
+        };
+        chip.addEventListener('mouseenter', roll);
+        chip.addEventListener('focusin', roll);
+      });
+    });
+  }
+  document.addEventListener('astro:page-load', initTagIndex);
+</script>

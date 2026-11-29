@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageVisualStage from '../../components/PageVisualStage.astro';
+import FloatingMainCard from '../../components/FloatingMainCard.astro';
+import PostList from '../../components/PostList.astro';
+import { getAllPosts, collectTags } from '../../utils/posts';
+import { site } from '../../data/site';
+import { u } from '../../utils/url';
+
+export async function getStaticPaths() {
+  const posts = await getAllPosts();
+  const tags = collectTags(posts);
+  return [...tags.entries()].map(([tag, list]) => ({
+    params: { tag },
+    props: { tag, posts: list },
+  }));
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout title={`태그 · ${tag}`} description={`「${tag}」 태그의 글`}>
+  <PageVisualStage
+    title={tag}
+    image={site.pageBackdrops.tags || undefined}
+    meta={`${posts.length}편의 글`}
+  />
+  <div class="shell-container">
+    <FloatingMainCard overlap="stage">
+      <PostList posts={posts} showUpdated />
+      <p class="back-line">
+        <a href={u('/tags')}>← 모든 태그</a>
+      </p>
+    </FloatingMainCard>
+  </div>
+</BaseLayout>
+
+<style>
+  .back-line {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border);
+    font-size: var(--text-md);
+  }
+</style>

@@ -1,2 +1,51 @@
-# Created by .ignore support plugin (hsz.mobi)
-.idea
+# build output
+dist/
+# generated types
+.astro/
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# environment variables
+.env
+.env.production
+
+# macOS / Windows
+.DS_Store
+Thumbs.db
+
+# 档案指向(由 scripts/use-profile.mjs 维护)
+src/profiles/active
+# 图片是指向当前档案 images/ 的联接
+public/images
+# 个人站构建产物
+dist-personal/
+
+# 个人档案
+/personal/
+
+# 本地 VS Code 写作工具
+editor/
+
+# docs
+docs/specs/
+# 临时验证脚本与截图(本地)
+.tmp-*
+
+# 图片优化清单(scripts/optimize-images.mjs 每次构建前重新生成)
+src/generated/
+
+# 字体源文件:安装器与压缩包不进库(TTF 保留,供 fonts:display 重新子集化)
+fonts-src/**/*.exe
+fonts-src/**/*.zip
+fonts-src/**/*.rar
+
+# 本地研究、调试与 agent 工作区
+.agentgfm-work/
+.claude/
+table-lab/

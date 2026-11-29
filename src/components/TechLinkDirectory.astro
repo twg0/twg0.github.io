@@ -1,0 +1,156 @@
+---
+import TechLinkRow from './TechLinkRow.astro';
+import TechLinkCard from './TechLinkCard.astro';
+import { linksByGroup, type TechLink } from '../data/links';
+
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+const groups = linksByGroup();
+---
+
+<div class="tech-directory">
+  {
+    groups.map((group) => {
+      let links = group.links;
+      if (links.length === 0) return null;
+      if (compact) {
+        links = links.filter((l) => l.featured);
+        if (links.length === 0) return null;
+      }
+      const featured = compact ? [] : links.filter((l) => l.featured);
+      const normal = compact ? links : links.filter((l) => !l.featured);
+      return (
+        <section class="link-group" data-tone={'tone' in group ? group.tone : undefined}>
+          <h2 class="group-title font-ui">
+            <span class="group-marker" aria-hidden="true" />
+            {group.label}
+            <span class="group-count font-mono">{links.length}</span>
+          </h2>
+          {featured.length > 0 && (
+            <div class="featured-grid">
+              {featured.map((link: TechLink) => (
+                <TechLinkCard link={link} />
+              ))}
+            </div>
+          )}
+          {normal.length > 0 && (
+            <div class="row-list">
+              {normal.map((link: TechLink) => (
+                <TechLinkRow link={link} />
+              ))}
+            </div>
+          )}
+        </section>
+      );
+    })
+  }
+</div>
+
+<style>
+  .tech-directory {
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+  }
+
+  .group-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    margin-bottom: 14px;
+  }
+
+  .group-marker {
+    width: 16px;
+    height: 2px;
+    /* 中性组:灰色记号;组色由 [data-tone] 规则覆盖 */
+    background: color-mix(in oklab, var(--color-muted) 55%, var(--color-border));
+    border-radius: 2px;
+  }
+
+  .group-count {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-label);
+    letter-spacing: 0;
+    color: var(--color-muted);
+  }
+
+  .featured-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+
+  .row-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .row-list :global(.tech-link-row + .tech-link-row) {
+    border-top: 1px solid var(--color-border);
+    border-radius: 0;
+  }
+
+  /* ── 分组整色:linkGroups[].tone 声明后,组内组件归入该色系 ──
+     容器保持中性(不铺整块色版),色落在标题/记号/图标/精选卡/hover 上,
+     与精选卡片的 accent 处理同一套视觉语言。纪律:彩色分组不超过 3 个 */
+  .link-group[data-tone='steel'] {
+    --gt: var(--color-steel);
+    --gt-soft: var(--color-steel-soft);
+  }
+  .link-group[data-tone='contrast'] {
+    --gt: var(--color-contrast);
+    --gt-soft: var(--color-contrast-soft);
+  }
+  .link-group[data-tone='accent'] {
+    --gt: var(--color-accent);
+    --gt-soft: var(--color-accent-soft);
+  }
+
+  .link-group[data-tone] .group-title {
+    /* 组色直接上字对比度不足(accent 4.16),混入正文色兜底 */
+    color: color-mix(in oklab, var(--gt) 82%, var(--color-text));
+  }
+  .link-group[data-tone] .group-marker {
+    background: var(--gt);
+  }
+  .link-group[data-tone] .group-count {
+    color: color-mix(in oklab, var(--gt) 82%, var(--color-text));
+  }
+
+  /* 行:图标徽章与 hover 归入组色 */
+  .link-group[data-tone] :global(.link-icon) {
+    background: var(--gt-soft);
+    color: var(--gt);
+  }
+  .link-group[data-tone] :global(.tech-link-row:hover) {
+    background: var(--gt-soft);
+  }
+  .link-group[data-tone] :global(.tech-link-row:hover .link-external) {
+    color: var(--gt);
+    opacity: 0.9;
+  }
+  .link-group[data-tone] .row-list :global(.tech-link-row + .tech-link-row) {
+    border-top-color: color-mix(in oklab, var(--gt) 22%, var(--color-border));
+  }
+
+  /* 精选卡:与红色精选卡同套处理,换成组色 */
+  .link-group[data-tone] :global(.tech-link-card) {
+    background: var(--gt-soft);
+  }
+  .link-group[data-tone] :global(.tech-link-card .card-icon) {
+    color: var(--gt);
+  }
+  .link-group[data-tone] :global(.tech-link-card:hover .card-external) {
+    color: var(--gt);
+  }
+</style>

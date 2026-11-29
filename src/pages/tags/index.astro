@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageVisualStage from '../../components/PageVisualStage.astro';
+import FloatingMainCard from '../../components/FloatingMainCard.astro';
+import TagIndex from '../../components/TagIndex.astro';
+import { getAllPosts, collectTags } from '../../utils/posts';
+import { site } from '../../data/site';
+
+const posts = await getAllPosts();
+const tags = [...collectTags(posts).entries()].map(([tag, list]) => [tag, list.length] as [string, number]);
+---
+
+<BaseLayout title="태그" description={`${site.siteName}의 글 태그`}>
+  <PageVisualStage
+    title={site.pages.tags.title}
+    titleEn={site.pages.tags.titleEn}
+    description={site.pages.tags.description}
+    image={site.pageBackdrops.tags || undefined}
+    meta={`${tags.length}개 태그`}
+  />
+  <div class="shell-container">
+    <FloatingMainCard overlap="stage">
+      {tags.length > 0 ? <TagIndex tags={tags} /> : <p class="empty">아직 태그가 없습니다.</p>}
+    </FloatingMainCard>
+  </div>
+</BaseLayout>
+
+<style>
+  .empty {
+    padding: 40px 0;
+    text-align: center;
+    color: var(--color-muted);
+  }
+</style>

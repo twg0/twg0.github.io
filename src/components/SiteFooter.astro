@@ -1,0 +1,82 @@
+---
+import Icon from './Icon.astro';
+import { site } from '../data/site';
+import { u } from '../utils/url';
+
+---
+
+<footer class="site-footer">
+  <div class="shell-container footer-inner">
+    <nav class="footer-links" aria-label="하단 메뉴">
+      {
+        site.socialLinks.map((link) => (
+          <a
+            href={u(link.href)}
+            class="footer-link"
+            {...(link.href.startsWith('http')
+              ? { target: '_blank', rel: 'noopener noreferrer' }
+              : {})}
+          >
+            <Icon name={link.icon} size={14} />
+            <span>{link.label}</span>
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: 96px;
+    padding-block: 40px 48px;
+    border-top: 1px solid var(--color-border);
+    /* 显式画布底:首页固定壁纸层(z:-1)全局存在,页脚必须自带底色;
+       其他页与 body 底色同色,视觉无变化 */
+    background: var(--color-canvas);
+    transition: background-color 0.35s ease;
+  }
+
+  .footer-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  /* 胶囊式图标 + 文字 */
+  .footer-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 16px;
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease,
+      background-color 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .footer-link:hover {
+    color: var(--color-accent-text);
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+    transform: translateY(-1px);
+  }
+
+</style>

@@ -1,0 +1,797 @@
+---
+import Icon from './Icon.astro';
+import ThemeToggle from './ThemeToggle.astro';
+import { site } from '../data/site';
+import { u } from '../utils/url';
+
+// Astro.url.pathname 含部署 base,先剥掉再与裸导航路径比较
+const basePrefix = import.meta.env.BASE_URL.replace(/\/+$/, '');
+const pathname = (Astro.url.pathname.replace(/\/+$/, '') || '/').slice(basePrefix.length) || '/';
+
+function isActive(href: string) {
+  if (href === '/') return pathname === '/';
+  return pathname.startsWith(href);
+}
+---
+
+<header class="site-header" transition:persist="site-header">
+  <nav class="nav-pill" aria-label="주 메뉴" data-dock-zone>
+    {/* 液体皮肤:整条下轮廓(含圆头)是一条以鼠标为中心的光滑包络，
+        单路径单描边，鼓包自然流入圆头，无接缝无截断面 */}
+    <svg class="pill-skin" aria-hidden="true">
+      <path data-pill-path d="" />
+    </svg>
+    <a href={u('/')} class="site-mark" aria-label={`${site.siteName} 홈`}>
+      <span class="mark-dot" aria-hidden="true"></span>
+      <span class="mark-text">{site.siteName}</span>
+    </a>
+
+    {/* 方案 A:图标 Dock 导航，悬停 tooltip + 距离感应放大 */}
+    <div class="dock-nav">
+      {
+        site.navigation.map((item) => (
+          <a
+            href={u(item.href)}
+            class:list={['dock-item', 'dock-nav-item', { active: isActive(item.href) }]}
+            data-dock-item
+            data-tip={item.label}
+            aria-label={item.label}
+            aria-current={isActive(item.href) ? 'page' : undefined}
+          >
+            <span class="dock-bubble" aria-hidden="true" />
+            <Icon name={item.icon} size={17} />
+            <span class="dock-tooltip" aria-hidden="true">{item.label}</span>
+          </a>
+        ))
+      }
+    </div>
+
+    <div class="nav-actions">
+      {/* 功能区小 Dock:图标圆钮，鼠标靠近按距离放大。
+          RSS 不占导航位(页脚与 links 页保留入口),검색占据首位 */}
+      {/* 검색触发器:本体只是按钮,模态在 body 级(SearchOverlay,见 BaseLayout)。
+          原生写在 Header 模板里,直接吃到 .dock-item 的全部样式 */}
+      <button
+        type="button"
+        class="dock-item"
+        data-dock-item
+        data-search-trigger
+        data-tip="검색"
+        aria-label="글 검색"
+        aria-haspopup="dialog"
+      >
+        <span class="dock-bubble" aria-hidden="true" />
+        <Icon name="search" size={16} />
+        <span class="dock-tooltip" aria-hidden="true">search</span>
+      </button>
+      {
+        site.socialLinks
+          .filter((link) => String(link.icon) !== 'rss')
+          .map((link) => (
+            <a
+              href={u(link.href)}
+              class="dock-item"
+              data-dock-item
+              data-tip={link.label}
+              aria-label={link.label}
+              {...(link.href.startsWith('http')
+                ? { target: '_blank', rel: 'noopener noreferrer' }
+                : {})}
+            >
+              <span class="dock-bubble" aria-hidden="true" />
+              <Icon name={link.icon} size={16} />
+              <span class="dock-tooltip" aria-hidden="true">{link.label}</span>
+            </a>
+          ))
+      }
+      <ThemeToggle />
+      <button
+        type="button"
+        class="menu-button"
+        data-menu-button
+        aria-label="메뉴 열기"
+        aria-expanded="false"
+        aria-controls="mobile-nav-panel"
+      >
+        <span class="menu-icon-open"><Icon name="menu" size={18} /></span>
+        <span class="menu-icon-close"><Icon name="x" size={18} /></span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="mobile-panel" id="mobile-nav-panel" data-mobile-panel hidden>
+    {/* 移动端검색:整条是模态触发器(全站同一套검색 UI,见 SearchOverlay) */}
+    <button
+      type="button"
+      class="mobile-search-bar"
+      data-search-trigger
+      aria-label="글 검색"
+      aria-haspopup="dialog"
+    >
+      <Icon name="search" size={15} />
+      <span class="mobile-search-hint">글 검색…</span>
+    </button>
+    <ul class="mobile-links">
+      {
+        site.navigation.map((item) => (
+          <li>
+            <a
+              href={u(item.href)}
+              class:list={['mobile-link', { active: isActive(item.href) }]}
+              aria-current={isActive(item.href) ? 'page' : undefined}
+            >
+              {item.label}
+              <Icon name="arrow-right" size={15} class="mobile-link-arrow" />
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    {/* 功能区全部收进面板底部:主题切换 + 社交链接(含 RSS) */}
+    <div class="mobile-actions">
+      <ThemeToggle />
+      {
+        site.socialLinks.map((link) => (
+          <a
+            href={u(link.href)}
+            class="mobile-action-icon"
+            aria-label={link.label}
+            {...(link.href.startsWith('http')
+              ? { target: '_blank', rel: 'noopener noreferrer' }
+              : {})}
+          >
+            <Icon name={link.icon} size={16} />
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 18px;
+    pointer-events: none;
+    view-transition-name: none;
+  }
+
+  .nav-pill {
+    pointer-events: auto;
+    position: relative;
+    display: flex;
+    /* 顶部锚定 + 固定高度:轨道纵向不动，宽度随内容横向伸缩 */
+    align-items: flex-start;
+    gap: 6px;
+    height: var(--nav-height);
+    padding: 0 10px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    box-shadow: var(--shadow-nav);
+    transition:
+      background-color 0.35s ease,
+      border-color 0.35s ease;
+  }
+
+  /* JS 液体皮肤就位后，矩形的背景/边框/阴影交给 SVG 路径 */
+  .nav-pill.has-skin {
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .pill-skin {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 0;
+    filter: drop-shadow(0 10px 24px rgba(20, 25, 20, 0.1));
+  }
+
+  :global(html[data-theme='dark']) .pill-skin {
+    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.4));
+  }
+
+  .pill-skin path {
+    fill: var(--color-surface);
+    stroke: var(--color-border);
+    stroke-width: 1;
+    transition:
+      fill 0.35s ease,
+      stroke 0.35s ease;
+  }
+
+  /* 内容浮在皮肤之上 */
+  .nav-pill > *:not(.pill-skin) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .site-mark {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    height: 40px;
+    margin-top: 8px;
+    border-radius: 999px;
+    color: var(--color-text);
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .mark-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    flex-shrink: 0;
+  }
+
+  /* 图标 Dock 导航 */
+  .dock-nav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: flex-start;
+    gap: 2px;
+    padding-left: 6px;
+    margin-top: 9px;
+    border-left: 1px solid var(--color-border);
+    margin-left: 2px;
+  }
+
+  .nav-actions :global(.theme-toggle) {
+    margin-top: 0;
+  }
+
+  /* Dock 圆钮:真尺寸驱动，放大时向下鼓出并推开邻居 */
+  .dock-item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    margin-top: 9px;
+    border-radius: 50%;
+    color: var(--color-muted);
+    /* --grow(0..1) 由 JS 按鼠标距离写入;放大时获得描边环与浮起投影 */
+    box-shadow:
+      0 calc(var(--grow, 0) * 10px) calc(var(--grow, 0) * 24px)
+        rgba(20, 25, 20, calc(var(--grow, 0) * 0.2)),
+      inset 0 0 0 1px rgb(var(--dock-ring) / calc(var(--grow, 0) * 0.9));
+    transition:
+      width 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+      height 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 0.18s ease,
+      color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .nav-actions .dock-item {
+    margin-top: 0;
+  }
+
+  .dock-item:hover {
+    color: var(--color-accent-text);
+  }
+
+  /* 泡泡光影:环境光 + 追踪高光 + 表面色，随放大浮现 */
+  /* (:global 是因为主题切换按钮在子组件里) */
+  :global(.dock-bubble) {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: var(--grow, 0);
+    transition: opacity 0.15s ease;
+    background:
+      radial-gradient(circle at var(--mx, 32%) var(--my, 26%), rgba(255, 255, 255, 0.55), transparent 50%),
+      radial-gradient(circle at 72% 82%, rgba(20, 25, 20, 0.14), transparent 55%),
+      linear-gradient(150deg, rgba(255, 255, 255, 0.5), transparent 45%),
+      var(--color-surface-raised);
+  }
+
+  :global(html[data-theme='dark'] .dock-bubble) {
+    background:
+      radial-gradient(circle at var(--mx, 32%) var(--my, 26%), rgba(255, 255, 255, 0.22), transparent 50%),
+      radial-gradient(circle at 72% 82%, rgba(0, 0, 0, 0.4), transparent 55%),
+      linear-gradient(150deg, rgba(255, 255, 255, 0.12), transparent 45%),
+      var(--color-surface-raised);
+  }
+
+  .dock-item :global(svg) {
+    position: relative;
+    z-index: 1;
+    transform: scale(calc(1 + var(--grow, 0) * 0.45));
+    transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* 当前页:accent 浅底 + Dock 式底部指示点 */
+  .dock-item.active {
+    color: var(--color-accent-text);
+    background: var(--color-accent-soft);
+  }
+
+  .dock-item.active::before {
+    content: '';
+    position: absolute;
+    bottom: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+
+  /* 真实节点让转场遮罩也能复用提示气泡的实时轮廓。 */
+  .nav-pill :global(.dock-tooltip) {
+    display: block;
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 50%;
+    z-index: 2;
+    transform: translateX(-50%) translateY(-3px);
+    padding: 4px 10px;
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-label);
+    white-space: nowrap;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    box-shadow: var(--shadow-raised);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.18s ease,
+      transform 0.18s ease;
+  }
+
+  .nav-pill :global([data-dock-item]:hover) > :global(.dock-tooltip),
+  .nav-pill :global([data-dock-item]:focus-visible) > :global(.dock-tooltip) {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .menu-button {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-top: 1px;
+    border-radius: 50%;
+    color: var(--color-muted);
+  }
+
+  .menu-button:hover {
+    color: var(--color-text);
+    background: var(--color-accent-soft);
+  }
+
+  .menu-icon-close {
+    display: none;
+  }
+
+  .menu-button[aria-expanded='true'] .menu-icon-open {
+    display: none;
+  }
+
+  .menu-button[aria-expanded='true'] .menu-icon-close {
+    display: inline-flex;
+  }
+
+  .mobile-panel {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    .site-header {
+      padding-top: 12px;
+      padding-inline: 12px;
+    }
+
+    .nav-pill {
+      width: 100%;
+      max-width: 480px;
+      justify-content: space-between;
+    }
+
+    .dock-nav {
+      display: none;
+    }
+
+    .dock-item {
+      display: none;
+    }
+
+    /* 移动端功能区全部收进펼치기面板,顶部只留站点标识与菜单钮 */
+    .nav-actions :global(.theme-toggle) {
+      display: none;
+    }
+
+    .menu-button {
+      display: inline-flex;
+    }
+
+    .mobile-panel {
+      pointer-events: auto;
+      display: block;
+      width: 100%;
+      max-width: 480px;
+      margin-top: 8px;
+      padding: 8px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      opacity: 0;
+      transform: translateY(-8px);
+      transition:
+        opacity 0.22s ease,
+        transform 0.22s ease;
+    }
+
+    .mobile-panel[hidden] {
+      display: none;
+    }
+
+    .mobile-panel.is-open {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .mobile-panel ul {
+      list-style: none;
+    }
+
+    .mobile-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-ui);
+      font-size: var(--text-lg);
+      font-weight: 500;
+      color: var(--color-text);
+    }
+
+    .mobile-link:hover {
+      background: var(--color-accent-soft);
+    }
+
+    .mobile-link.active {
+      color: var(--color-accent-text);
+      background: var(--color-accent-soft);
+    }
+
+    .mobile-link :global(.mobile-link-arrow) {
+      opacity: 0.4;
+    }
+
+    /* 面板内검색条:整条是模态触发按钮 */
+    .mobile-search-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      margin-bottom: 8px;
+      padding: 12px 14px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      background: none;
+      color: var(--color-muted);
+      font-family: var(--font-ui);
+      font-size: var(--text-lg);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .mobile-search-bar:hover {
+      color: var(--color-text);
+      border-color: var(--color-accent-text);
+    }
+
+    .mobile-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--color-border);
+    }
+
+    .mobile-action-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      color: var(--color-muted);
+    }
+
+    .mobile-action-icon:hover {
+      color: var(--color-accent-text);
+      background: var(--color-accent-soft);
+    }
+  }
+</style>
+
+<script>
+  import { initNavTransition } from '../scripts/nav-transition';
+
+  let menuTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function closeMenu(immediate = false) {
+    const button = document.querySelector<HTMLButtonElement>('[data-menu-button]');
+    const panel = document.querySelector<HTMLElement>('[data-mobile-panel]');
+    if (!button || !panel) return;
+    clearTimeout(menuTimer);
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-label', '메뉴 열기');
+    panel.classList.remove('is-open');
+    if (immediate) panel.hidden = true;
+    else menuTimer = setTimeout(() => (panel.hidden = true), 220);
+  }
+
+  function syncNavState() {
+    const pathname = location.pathname.replace(/\/+$/, '') || '/';
+    const home = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/';
+    document.querySelectorAll<HTMLAnchorElement>('.dock-nav-item, .mobile-link').forEach((link) => {
+      const href = new URL(link.href).pathname.replace(/\/+$/, '') || '/';
+      const active = href === home ? pathname === href : pathname.startsWith(href);
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  function initHeader() {
+    const button = document.querySelector<HTMLButtonElement>('[data-menu-button]');
+    const panel = document.querySelector<HTMLElement>('[data-mobile-panel]');
+    if (!button || !panel || button.dataset.bound) return;
+    button.dataset.bound = '1';
+
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') === 'true';
+      clearTimeout(menuTimer);
+      if (open) closeMenu();
+      else {
+        button.setAttribute('aria-expanded', 'true');
+        button.setAttribute('aria-label', '메뉴 닫기');
+        panel.hidden = false;
+        requestAnimationFrame(() => {
+          if (!panel.hidden && button.getAttribute('aria-expanded') === 'true') panel.classList.add('is-open');
+        });
+      }
+    });
+  }
+
+  let headerGlobalBound = false;
+
+  function bindHeaderGlobal() {
+    if (headerGlobalBound) return;
+    headerGlobalBound = true;
+    document.addEventListener('astro:before-swap', () => closeMenu(true));
+    const header = document.querySelector<HTMLElement>('.site-header');
+    if (header) initNavTransition(header);
+
+    document.addEventListener('keydown', (e) => {
+      const button = document.querySelector<HTMLButtonElement>('[data-menu-button]');
+      if (e.key === 'Escape' && button?.getAttribute('aria-expanded') === 'true') {
+        button.click();
+      }
+    });
+
+    // 主题切换:事件委托，兼容 View Transitions
+    document.addEventListener('click', (e) => {
+      const toggle = (e.target as HTMLElement).closest('[data-theme-toggle]');
+      if (!toggle) return;
+      const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      try {
+        localStorage.setItem('theme', next);
+      } catch {}
+    });
+  }
+
+  bindHeaderGlobal();
+
+  // Dock 真尺寸放大 + 液体皮肤:
+  // 按钮由 JS 驱动宽高等比放大，邻居被真实推开;
+  // 胶囊皮肤是 SVG 路径，下边缘在鼠标位置局部下垂，把鼓出的按钮裹住。
+  // --grow 同时驱动泡泡光影与投影，--mx/--my 让高光跟随鼠标。
+
+  function initDock() {
+    document.querySelectorAll<HTMLElement>('[data-dock-zone]').forEach((zone) => {
+      // 真正保留同一个导航节点，动画和监听只初始化一次。
+      if (zone.dataset.bound) return;
+      zone.dataset.bound = '1';
+      const items = [...zone.querySelectorAll<HTMLElement>('[data-dock-item]')];
+      if (items.length === 0) return;
+
+      const RADIUS = 100; // 影响半径:目标 + 两侧邻居，余弦钟形衰减
+      const MAX_GROW = 19; // 最大增量 38→57(1.5x),鼓包恰好裹住珠子
+      const bases = new Map(items.map((el) => [el, el.offsetWidth || 38]));
+      const motion = window.matchMedia('(min-width: 769px) and (prefers-reduced-motion: no-preference)');
+
+      // ---- 液体皮肤:连续曲线 ----
+      // 整条下轮廓(含两个圆头)由一条以鼠标为中心的光滑包络一次生成:
+      // y(x) = 56 + depth · 余弦衰减(x - cx),圆头按所在位置的包络值
+      // 整体下沉。单路径、单填充、单描边，无钳制、无接缝、无截断面。
+      const path = zone.querySelector<SVGPathElement>('[data-pill-path]');
+      const PILL_H = 56;
+      const CORNER = 28;
+      let targetCx = 0;
+      let targetDepth = 0;
+      let curCx = 0;
+      let curDepth = 0;
+      let rafId = 0;
+      let pointerInDock = false;
+
+      function buildSkin(W: number, cx: number, depth: number) {
+        const w = 78 + depth * 1.4; // 波形半径:随深度略增，包住两侧邻居
+        const yb = PILL_H;
+        const falloff = (x: number) => {
+          const d = Math.abs(x - cx);
+          return d < w ? (Math.cos((d / w) * Math.PI) + 1) / 2 : 0;
+        };
+        const yAt = (x: number) => yb + depth * falloff(x);
+
+        const parts: string[] = [
+          `M ${CORNER} 0`,
+          `L ${W - CORNER} 0`,
+          `Q ${W} 0 ${W} ${CORNER}`,
+        ];
+        // 右圆头:按包络值整体下沉
+        const yr = yAt(W - CORNER);
+        parts.push(`L ${W} ${yr - CORNER}`);
+        parts.push(`Q ${W} ${yr} ${W - CORNER} ${yr}`);
+        // 下边缘:从右向左采样包络曲线
+        const step = 6;
+        for (let x = W - CORNER - step; x > CORNER; x -= step) {
+          parts.push(`L ${x.toFixed(1)} ${yAt(x).toFixed(1)}`);
+        }
+        // 左圆头:同样下沉
+        const yl = yAt(CORNER);
+        parts.push(`L ${CORNER} ${yl.toFixed(1)}`);
+        parts.push(`Q 0 ${yl.toFixed(1)} 0 ${yl - CORNER}`);
+        parts.push(`L 0 ${CORNER}`, `Q 0 0 ${CORNER} 0`, 'Z');
+        return parts.join(' ');
+      }
+
+      function frame() {
+        curCx += (targetCx - curCx) * 0.22;
+        curDepth += (targetDepth - curDepth) * 0.22;
+        const W = zone.offsetWidth;
+        path?.setAttribute('d', buildSkin(W, curCx, curDepth));
+        if (Math.abs(targetCx - curCx) > 0.1 || Math.abs(targetDepth - curDepth) > 0.1) {
+          rafId = requestAnimationFrame(frame);
+        } else {
+          rafId = 0;
+        }
+      }
+
+      function kick() {
+        if (!rafId) rafId = requestAnimationFrame(frame);
+      }
+
+      function resetDock() {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+        targetDepth = curDepth = 0;
+        pointerInDock = false;
+        for (const el of items) {
+          el.style.width = '';
+          el.style.height = '';
+          el.style.setProperty('--grow', '0');
+        }
+        zone.classList.toggle('has-skin', motion.matches);
+        path?.setAttribute('d', buildSkin(zone.offsetWidth, zone.offsetWidth / 2, 0));
+      }
+      resetDock();
+      motion.addEventListener('change', resetDock);
+      // 节点已持久化；尺寸监听也要跨导航保留。
+      window.addEventListener('resize', () => {
+        if (motion.matches && targetDepth === 0) {
+          path?.setAttribute('d', buildSkin(zone.offsetWidth, zone.offsetWidth / 2, 0));
+        }
+      });
+
+      zone.addEventListener('mousemove', (e) => {
+        // 검색模态开着时 dock 停摆(模态已在 body 级,此为双保险)
+        if (!motion.matches || document.documentElement.dataset.searchOpen) return;
+        updateAt(e.clientX, e.clientY);
+      });
+
+      function updateAt(clientX: number, clientY: number) {
+        pointerInDock = true;
+        let maxGrow = 0;
+        for (const el of items) {
+          const rect = el.getBoundingClientRect();
+          const distance = Math.abs(clientX - (rect.left + rect.width / 2));
+          // 余弦钟形:中心 1,半径处平滑归 0,鼓包横截面接近波纹
+          const grow =
+            distance < RADIUS ? (Math.cos((distance / RADIUS) * Math.PI) + 1) / 2 : 0;
+          if (grow > maxGrow) maxGrow = grow;
+          const size = (bases.get(el) ?? 38) + grow * MAX_GROW;
+          el.style.width = `${size}px`;
+          el.style.height = `${size}px`;
+          el.style.setProperty('--grow', grow.toFixed(3));
+          el.style.setProperty('--mx', `${clientX - rect.left}px`);
+          el.style.setProperty('--my', `${clientY - rect.top}px`);
+        }
+        // 皮肤鼓包:裹住鼓出的按钮(9px 顶距 + 按钮超出部分 + 8px 内边距)
+        const zoneRect = zone.getBoundingClientRect();
+        targetCx = clientX - zoneRect.left;
+        targetDepth = Math.max(0, maxGrow * MAX_GROW - 1);
+        kick();
+      }
+
+      function containsPointer(clientX: number, clientY: number) {
+        const contains = (el: HTMLElement) => {
+          const rect = el.getBoundingClientRect();
+          return clientX >= rect.left && clientX < rect.right && clientY >= rect.top && clientY < rect.bottom;
+        };
+        // 放大的按钮会伸出固定高度的胶囊，也属于真实可交互区域。
+        return contains(zone) || items.some(contains);
+      }
+
+      function releaseDock() {
+        pointerInDock = false;
+        for (const el of items) {
+          el.style.width = '';
+          el.style.height = '';
+          el.style.setProperty('--grow', '0');
+        }
+        targetDepth = 0;
+        if (motion.matches) kick();
+      }
+
+      zone.addEventListener('mouseleave', (e) => {
+        // 转场捕获/节点搬移可能把命中临时交给 HTML，即使鼠标根本没移动。
+        // 仅据真实位置收回动效；不重放放大动画，也不改变原生点击判定。
+        if (!containsPointer(e.clientX, e.clientY)) releaseDock();
+      });
+      document.addEventListener('mousemove', (e) => {
+        // 临时 mouseleave 被忽略后，鼠标若真的移出，仍要立即收回。
+        if (pointerInDock && !containsPointer(e.clientX, e.clientY)) releaseDock();
+      });
+    });
+  }
+  // 保留导航节点后，换页只同步当前页语义，不重建或重放 Dock。
+  document.addEventListener('astro:after-swap', () => {
+    syncNavState();
+    initHeader();
+    initDock();
+  });
+  document.addEventListener('astro:page-load', () => {
+    syncNavState();
+    initHeader();
+    initDock();
+  });
+</script>

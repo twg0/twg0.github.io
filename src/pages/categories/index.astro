@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageVisualStage from '../../components/PageVisualStage.astro';
+import FloatingMainCard from '../../components/FloatingMainCard.astro';
+import CategoryIndex from '../../components/CategoryIndex.astro';
+import { getAllPosts, collectCategories } from '../../utils/posts';
+import { site } from '../../data/site';
+
+const posts = await getAllPosts();
+const categories = [...collectCategories(posts).entries()];
+---
+
+<BaseLayout title="카테고리" description={`${site.siteName}의 글 카테고리`}>
+  <PageVisualStage
+    title={site.pages.categories.title}
+    titleEn={site.pages.categories.titleEn}
+    description={site.pages.categories.description}
+    image={site.pageBackdrops.categories || undefined}
+    meta={`${categories.length}개 카테고리`}
+  />
+  <div class="shell-container">
+    <FloatingMainCard overlap="stage">
+      {categories.length > 0 ? <CategoryIndex categories={categories} /> : <p class="empty">아직 카테고리가 없습니다.</p>}
+    </FloatingMainCard>
+  </div>
+</BaseLayout>
+
+<style>
+  .empty {
+    padding: 40px 0;
+    text-align: center;
+    color: var(--color-muted);
+  }
+</style>

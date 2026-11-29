@@ -1,0 +1,300 @@
+---
+import Icon from './Icon.astro';
+import { formatDate, type Post } from '../utils/posts';
+import { u } from '../utils/url';
+
+interface Props {
+  post: Post;
+  showUpdated?: boolean;
+  showDescription?: boolean;
+  /** 列表形态:archive 为归档页紧凑行,悬停用竖线+辉光替代标题下划线 */
+  variant?: 'default' | 'archive';
+}
+
+const { post, showUpdated = false, showDescription = true, variant = 'default' } = Astro.props;
+const { title, description, pubDate, updatedDate, category, tags } = post.data;
+---
+
+<article class="post-item" data-variant={variant === 'archive' ? 'archive' : undefined}>
+  <div class="post-item-link">
+    <time class="post-date font-mono" datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
+    <div class="post-main">
+      <h3 class="post-title">
+        <a href={u(`/posts/${post.id}`)} class="title-link">{title}</a>
+      </h3>
+      {showDescription && <p class="post-desc">{description}</p>}
+      <div class="post-meta font-mono">
+        <a href={u(`/categories/${encodeURIComponent(category)}`)} class="meta-category">
+          <Icon name="folder" size={13} />
+          {category}
+        </a>
+        {
+          tags.slice(0, 4).map((tag) => (
+            <a href={u(`/tags/${encodeURIComponent(tag)}`)} class="meta-tag">
+              <Icon name="tag" size={12} />
+              {tag}
+            </a>
+          ))
+        }
+        {
+          showUpdated && updatedDate && (
+            <span class="meta-updated" title="최근 수정">
+              <Icon name="refresh-cw" size={12} />
+              {formatDate(updatedDate)}
+            </span>
+          )
+        }
+      </div>
+    </div>
+    <span class="post-arrow" aria-hidden="true">
+      <Icon name="arrow-right" size={16} />
+    </span>
+  </div>
+</article>
+
+<style>
+  .post-item {
+    position: relative;
+  }
+
+  .post-item-link {
+    display: flex;
+    align-items: baseline;
+    gap: clamp(16px, 3vw, 32px);
+    padding: 20px 8px;
+    color: var(--color-text);
+    border-radius: var(--radius-sm);
+    transition: background-color 0.2s ease;
+  }
+
+  .post-item-link:hover {
+    background: var(--color-surface-raised);
+  }
+
+  .post-date {
+    flex-shrink: 0;
+    width: 86px;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+    padding-top: 3px;
+  }
+
+  .post-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .post-title {
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--color-text);
+    /* 超长标题:最多两行，优雅截断 */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    transition: color 0.2s ease;
+  }
+
+  /* 标题链接:文字本身可点，点击范围通过 ::after 拉伸到整行 */
+  .title-link {
+    color: inherit;
+    padding-bottom: 2px;
+    background-image: linear-gradient(var(--color-accent-text), var(--color-accent-text));
+    background-position: 0% 100%;
+    background-repeat: no-repeat;
+    background-size: 0% 2px;
+    transition: background-size 0.25s cubic-bezier(0.55, 0.06, 0.68, 0.19);
+  }
+
+  .title-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-sm);
+  }
+
+  .post-item-link:hover .post-title {
+    color: var(--color-accent-text);
+  }
+
+  /* 悬停横线:贴文字实际宽度,从左向右长出(先快后慢);离开反向收回(先慢后快)。多行标题每行各一条、同时长出 */
+  .post-item-link:hover .title-link,
+  .title-link:focus-visible {
+    background-size: 100% 2px;
+    transition: background-size 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  .post-desc {
+    margin-top: 4px;
+    font-size: var(--text-lg);
+    line-height: 1.7;
+    color: var(--color-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-top: 8px;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-label);
+  }
+
+  /* 分类与标签入口:浮在拉伸链接之上 */
+  .meta-category,
+  .meta-tag {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-radius: 4px;
+    transition:
+      color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  /* 分类:苔绿 + 文件夹 */
+  .meta-category {
+    color: var(--color-contrast);
+  }
+
+  .meta-category:hover {
+    color: var(--color-text);
+    background: var(--color-contrast-soft);
+  }
+
+  /* 标签:褐红 + 小标签图标，不用 # 前缀 */
+  .meta-tag {
+    color: var(--color-accent-text);
+  }
+
+  .meta-tag:hover {
+    color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+
+  .meta-updated {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--color-muted);
+  }
+
+  .post-arrow {
+    flex-shrink: 0;
+    align-self: center;
+    color: var(--color-muted);
+    opacity: 0;
+    transform: translateX(-6px);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .post-item-link:hover .post-arrow {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  /* ── 归档变体:竖线脊签 + 辉光扫过,替代标题下划线 ── */
+
+  /* 竖线:行左缘标记,hover 从中点向上下펼치기,离开收回中点 */
+  .post-item[data-variant='archive']::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--color-accent);
+    transform: scaleY(0);
+    transition: transform 0.15s cubic-bezier(0.55, 0.06, 0.68, 0.19);
+    pointer-events: none;
+  }
+
+  .post-item[data-variant='archive']:hover::before,
+  .post-item[data-variant='archive']:focus-within::before {
+    transform: scaleY(1);
+    transition: transform 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  /* 归档行悬停底色:极淡珊瑚余温 */
+  .post-item[data-variant='archive'] .post-item-link:hover {
+    background: color-mix(in oklab, var(--color-accent-soft) 65%, var(--color-surface-raised));
+  }
+
+  /* 辉光只落在标题上:亮白光带经 background-clip:text 贴着字形扫过,
+     标题亮度一闪而过;0.6s 线性匀速,hover 首帧即开始移动;
+     基础态不带过渡,离开时瞬回原位,不会反向再滑一遍;
+     标题底色由 --shine-base 渐变层承担,悬停时同步转为 accent 色 */
+  .post-item[data-variant='archive'] .title-link {
+    --shine-base: var(--color-text);
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    background-image:
+      linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.92) 50%, transparent 58%),
+      linear-gradient(var(--shine-base), var(--shine-base));
+    background-size:
+      280% 100%,
+      100% 100%;
+    background-position:
+      115% 0,
+      0 0;
+    background-repeat: no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    transition: none;
+  }
+
+  .post-item[data-variant='archive'] .post-item-link:hover .title-link,
+  .post-item[data-variant='archive'] .title-link:focus-visible {
+    --shine-base: var(--color-accent-text);
+    background-size:
+      280% 100%,
+      100% 100%;
+    background-position:
+      -15% 0,
+      0 0;
+    transition: background-position 0.6s linear;
+  }
+
+  /* 深色主题:标题本身已接近白色,光带提到全亮以保留可见的一闪 */
+  :global(html[data-theme='dark']) .post-item[data-variant='archive'] .title-link {
+    background-image:
+      linear-gradient(105deg, transparent 42%, #ffffff 50%, transparent 58%),
+      linear-gradient(var(--shine-base), var(--shine-base));
+  }
+
+  @media (max-width: 640px) {
+    .post-item-link {
+      flex-direction: column;
+      gap: 4px;
+      padding: 16px 4px;
+    }
+
+    .post-date {
+      width: auto;
+      padding-top: 0;
+    }
+
+    .post-arrow {
+      display: none;
+    }
+  }
+</style>

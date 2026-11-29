@@ -1,0 +1,798 @@
+/* ============================================
+   文章正文排版:为长时间中文阅读优化
+   ============================================ */
+
+.prose {
+  max-width: var(--prose-max);
+  margin-inline: auto;
+  font-size: 17.5px;
+  line-height: 1.85;
+  color: var(--color-text);
+  font-kerning: normal;
+  /* 行首全角标点挤压、中西文间自动留白;不支持的浏览器忽略 */
+  text-spacing-trim: trim-start;
+  text-autospace: normal;
+  /* 宽表在窄屏下的列宽规则用容器查询 */
+  container-type: inline-size;
+  /* 表号 / 图号:每篇文章从 01 开始 */
+  counter-reset: prose-table prose-figure;
+}
+
+.prose ::selection {
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+.prose > * + * {
+  margin-top: 1.4em;
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6 {
+  line-height: 1.4;
+}
+
+/* 标题族统一珊瑚系:h1–h4 用亮珊瑚 accent;h5 字号小,用深一号 accent-text 保对比;
+   h6 是等宽标注,保持弱化灰 */
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  color: var(--color-accent);
+}
+
+/* 六级标题分两族:大三级(h1–h3)用展示衬线,是"章节";
+   小三级(h4–h6)用界面体/等宽,是"标注" */
+
+/* h1 章 */
+.prose h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.7em;
+  margin-top: 2.2em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* h2 节:顶部分隔线从强调色起笔、向右渐隐 */
+.prose h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.45em;
+  margin-top: 2.4em;
+  padding-top: 0.6em;
+  background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-accent) 45%, transparent),
+      var(--color-hairline) 18%,
+      transparent 92%
+    )
+    top / 100% 1px no-repeat;
+}
+
+/* h3 小节 */
+.prose h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.22em;
+  margin-top: 2em;
+}
+
+/* h4 条目:无衬线 + 强调色竖条 */
+.prose h4 {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 1.02em;
+  margin-top: 1.8em;
+  padding-left: 0.65em;
+  border-left: 3px solid var(--color-accent);
+}
+
+/* h5 小注:无衬线小号 + 强调色文字 */
+.prose h5 {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 0.92em;
+  letter-spacing: 0.04em;
+  color: var(--color-accent-text);
+  margin-top: 1.6em;
+}
+
+/* h6 标注:等宽大写 */
+.prose h6 {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.78em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  margin-top: 1.5em;
+}
+
+/* 正文起手就是标题时去掉多余的上间距 */
+.prose > :is(h1, h2, h3, h4, h5, h6):first-child {
+  margin-top: 0;
+}
+
+.prose p {
+  text-align: justify;
+  text-justify: inter-ideograph;
+}
+
+.prose a {
+  color: var(--color-accent-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent-soft);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.prose a:hover {
+  text-decoration-color: var(--color-accent);
+}
+
+.prose strong {
+  font-weight: 600;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.5em;
+}
+
+.prose li + li {
+  margin-top: 0.5em;
+}
+
+.prose li::marker {
+  color: var(--color-accent);
+}
+
+.prose blockquote {
+  margin-inline: 0;
+  padding: 0.2em 0 0.2em 1.4em;
+  border-left: 3px solid var(--color-accent);
+  color: var(--color-muted);
+  font-family: var(--font-display);
+  font-size: 1.05em;
+  font-style: normal;
+  line-height: 1.9;
+}
+
+.prose blockquote p {
+  text-align: left;
+}
+
+/* ---- 提示块(GitHub Alerts,rehype-alerts 输出) ----
+   五色语义:note=steel / tip=contrast / important=accent / warning=dedicated / caution=danger;
+   贴在卡面上的色片:不画外框,底色用 color-mix 取 6.5% 淡染,左线用内阴影画(圆角处不被斜切),
+   正文保持默认文字色 */
+.prose .alert {
+  --alert-c: var(--color-steel);
+  margin-inline: 0;
+  padding: 0.85em 1.15em;
+  border-radius: var(--radius-block);
+  background: color-mix(in srgb, var(--alert-c) 6.5%, transparent);
+  box-shadow: inset 2.5px 0 0 var(--alert-c);
+}
+
+.prose .alert-note {
+  --alert-c: var(--color-steel);
+}
+
+.prose .alert-tip {
+  --alert-c: var(--color-contrast);
+}
+
+.prose .alert-important {
+  --alert-c: var(--color-accent);
+}
+
+.prose .alert-warning {
+  --alert-c: var(--color-warning);
+}
+
+.prose .alert-caution {
+  --alert-c: var(--color-danger);
+}
+
+.prose .alert > * + * {
+  margin-top: 0.7em;
+}
+
+/* 标题行:类型图标 + 等宽英文小标(自定义标题也落在这行) */
+.prose .alert-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.5;
+  color: var(--alert-c);
+}
+
+.prose .alert-title .alert-icon {
+  flex-shrink: 0;
+}
+
+/* 折叠形态:summary 整行可点,chevron 随开合转向 */
+.prose details.alert {
+  padding: 0;
+}
+
+.prose details.alert summary.alert-title {
+  padding: 0.85em 1.15em;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.prose details.alert summary::-webkit-details-marker {
+  display: none;
+}
+
+.prose details.alert summary:focus-visible {
+  outline: 2px solid var(--alert-c);
+  outline-offset: -2px;
+  border-radius: var(--radius-block);
+}
+
+.prose details.alert .alert-chevron {
+  margin-left: auto;
+  transition: transform 0.2s ease;
+}
+
+.prose details.alert[open] .alert-chevron {
+  transform: rotate(-180deg);
+}
+
+.prose details.alert .alert-body {
+  padding: 0 1.15em 0.95em;
+}
+
+.prose details.alert .alert-body > * + * {
+  margin-top: 0.7em;
+}
+
+.prose hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-hairline) 20%, var(--color-hairline) 80%, transparent);
+  margin-block: 2.5em;
+}
+
+/* 行内代码:中性小签(井色底 + 细线环),与正文链接的强调色拉开 */
+.prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  padding: 0.12em 0.4em;
+  background: var(--color-well);
+  border-radius: var(--radius-inline);
+  box-shadow: inset 0 0 0 1px var(--color-hairline);
+  color: color-mix(in srgb, var(--color-accent-text) 70%, var(--color-text));
+  word-break: break-word;
+}
+
+/* 代码块:凹进卡面的"井"(内阴影代替边框);接入 Shiki 双主题 CSS 变量 */
+.prose pre {
+  padding: 1.1em 1.3em;
+  border-radius: var(--radius-block);
+  background: var(--color-well);
+  box-shadow: var(--shadow-well);
+  overflow-x: auto;
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+
+.prose pre.astro-code {
+  /* 两套主题都用井色,不取 Shiki 主题自带底色 */
+  background-color: var(--color-well);
+  position: relative;
+  padding-top: 2.1em;
+}
+
+/* 右上角语言徽章:data-language 由 Shiki transformer 注入 */
+.prose pre.astro-code::before {
+  content: attr(data-language);
+  position: absolute;
+  top: 0.75em;
+  /* 给复制按钮让位(按钮宽 24px + 右距 0.65em + 间隙) */
+  right: 3.2em;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-label);
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+  opacity: 0.65;
+}
+
+/* 复制按钮:右上角,悬停代码块时浮现(触屏常显) */
+.prose .code-copy-btn {
+  position: absolute;
+  top: 0.55em;
+  right: 0.65em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+.prose .code-copy-btn svg {
+  width: 13px;
+  height: 13px;
+}
+.prose pre.astro-code:hover .code-copy-btn,
+.prose pre.astro-code:focus-within .code-copy-btn {
+  opacity: 1;
+}
+.prose .code-copy-btn:hover {
+  color: var(--color-text);
+  border-color: var(--color-muted);
+}
+.prose .code-copy-btn.copied {
+  opacity: 1;
+  color: var(--color-contrast);
+  border-color: var(--color-contrast);
+}
+
+/* ── mermaid 图(构建期渲染,手绘风)──
+   一条工具排收在图右上角:徽章 + 图/代码切换(图标) + 复制;
+   代码视图的 pre 去掉自身边框与徽章,避免卡中卡 */
+.prose .mermaid-figure {
+  position: relative;
+  margin: 1.6em 0;
+  padding: 0;
+  border-radius: var(--radius-block);
+  background: var(--color-well);
+  box-shadow: var(--shadow-well);
+}
+.prose .mermaid-chrome {
+  position: absolute;
+  top: 0.55em;
+  right: 0.65em;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.prose .mermaid-badge {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-label);
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+  opacity: 0.65;
+  padding-right: 2px;
+}
+.prose .mmd-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+.prose .mmd-btn:hover {
+  color: var(--color-text);
+  border-color: var(--color-muted);
+}
+.prose .mmd-btn .mmd-ic {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.prose .mmd-btn .mmd-ic svg {
+  width: 13px;
+  height: 13px;
+}
+/* 切换钮:当前视图决定显示哪个图标(图视图显示「去看代码」,代码视图显示「回去看图」) */
+.prose .mermaid-figure[data-view='diagram'] .mmd-toggle .ic-img,
+.prose .mermaid-figure[data-view='code'] .mmd-toggle .ic-code {
+  opacity: 0;
+  transform: rotate(-40deg) scale(0.6);
+}
+/* 复制钮:check 只在 copied 时出现 */
+.prose .mmd-copy .ic-check {
+  opacity: 0;
+  transform: scale(0.6);
+}
+.prose .mmd-copy.copied {
+  color: var(--color-contrast);
+  border-color: var(--color-contrast);
+}
+.prose .mmd-copy.copied .ic-check {
+  opacity: 1;
+  transform: scale(1);
+}
+.prose .mmd-copy.copied .ic-copy {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.prose .mermaid-canvas {
+  padding: 2.6em 1.3em 1.2em; /* 顶部让出工具排 */
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+}
+.prose .mermaid-canvas svg {
+  max-width: 100%;
+  height: auto;
+}
+/* 深色主题切换双份 SVG(跟手动 toggle,不跟 OS) */
+.prose .mermaid-svg-dark {
+  display: none;
+}
+html[data-theme='dark'] .prose .mermaid-svg-light {
+  display: none;
+}
+html[data-theme='dark'] .prose .mermaid-svg-dark {
+  display: block;
+}
+/* 代码视图:pre 去掉自身边框/底色/徽章/复制键(工具排已收编) */
+.prose .mermaid-figure .mermaid-source {
+  display: none;
+  margin: 2.2em 0 0; /* 让出工具排 */
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.prose .mermaid-figure .mermaid-source::before {
+  content: none;
+}
+.prose .mermaid-figure[data-view='code'] .mermaid-canvas {
+  display: none;
+}
+.prose .mermaid-figure[data-view='code'] .mermaid-source {
+  display: block;
+}
+
+/* 切换动效:进入的视图轻微浮入 */
+@media (prefers-reduced-motion: no-preference) {
+  .prose .mermaid-figure[data-view='diagram'] .mermaid-canvas,
+  .prose .mermaid-figure[data-view='code'] .mermaid-source {
+    animation: mmd-view-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes mmd-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (hover: none) {
+  .prose .code-copy-btn {
+    opacity: 0.75;
+  }
+}
+
+.prose pre.astro-code span {
+  color: var(--shiki-light);
+}
+
+html[data-theme='dark'] .prose pre.astro-code span {
+  color: var(--shiki-dark);
+}
+
+.prose pre code {
+  font-family: var(--font-mono);
+  background: none;
+  padding: 0;
+  color: var(--color-text);
+}
+
+/* ---- 表格 ----
+   结构(rehype-tables 输出):.table-wrap > .table-frame > .table-scroll > table
+   - wrap:外边距与表号;frame:圆角、外框、滚动边缘阴影;scroll:横向滚动
+   - 表头用结构色青绿(CONTEXT.md:contrast = 结构、状态)淡染,斑马纹分行,首列加粗作行名
+   - 横向溢出时由 scripts/table-scroll.ts 写 data-scroll=start|mid|end,
+     驱动边缘阴影、冻结首列的分隔影和"左右滑动"提示 */
+.prose .table-wrap {
+  margin-block: 1.8em;
+  counter-increment: prose-table;
+}
+
+.prose .table-wrap::before {
+  content: 'TABLE ' counter(prose-table, decimal-leading-zero);
+  display: block;
+  margin-bottom: 0.55em;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-label);
+  letter-spacing: 0.14em;
+  color: var(--color-muted);
+}
+
+.prose .table-frame {
+  position: relative;
+  border-radius: var(--radius-block);
+  background: var(--color-card);
+  overflow: hidden;
+  /* outline 画在单元格底色之上,并跟随圆角 */
+  outline: 1px solid var(--color-hairline);
+  outline-offset: -1px;
+}
+
+.prose .table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.prose .table-scroll:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-block);
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9em;
+  line-height: 1.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.prose th,
+.prose td {
+  padding: 0.7em 1em;
+  text-align: start;
+  vertical-align: top;
+}
+
+/* 尊重 Markdown 的 :---: / ---: 对齐(remark 输出 align 属性) */
+.prose :is(th, td)[align='center'] {
+  text-align: center;
+}
+
+.prose :is(th, td)[align='right'] {
+  text-align: right;
+}
+
+.prose th {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 0.94em;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--color-contrast);
+  background: color-mix(in srgb, var(--color-contrast) 9%, var(--color-card));
+  border-bottom: 1.5px solid color-mix(in srgb, var(--color-contrast) 70%, transparent);
+  padding-block: 0.62em;
+}
+
+.prose td {
+  min-width: 7em;
+  background: var(--color-card);
+  transition: background-color 0.15s ease;
+}
+
+.prose tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--color-text) 2.5%, var(--color-card));
+}
+
+.prose tbody tr:hover td {
+  background: color-mix(in srgb, var(--color-contrast) 5%, var(--color-card));
+}
+
+/* 首列 = 行名 */
+.prose td:first-child {
+  min-width: 0;
+  font-weight: 600;
+}
+
+/* 命令、字段名独占一格时不折行 */
+.prose td:has(> code:only-child),
+.prose td code {
+  white-space: nowrap;
+}
+
+/* 数字列(带对齐标记)按内容取宽 */
+.prose td[align] {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* 冻结首列:仅在横向溢出时才有可见效果 */
+.prose :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.prose .table-wrap:is([data-scroll='mid'], [data-scroll='end']) :is(th, td):first-child {
+  box-shadow: 6px 0 10px -6px color-mix(in srgb, var(--color-text) 28%, transparent);
+}
+
+/* 边缘阴影:还有内容没露出来的一侧 */
+.prose .table-frame::before,
+.prose .table-frame::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 28px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.prose .table-frame::before {
+  left: 0;
+  background: linear-gradient(to right, color-mix(in srgb, var(--color-text) 14%, transparent), transparent);
+}
+
+.prose .table-frame::after {
+  right: 0;
+  background: linear-gradient(to left, color-mix(in srgb, var(--color-text) 14%, transparent), transparent);
+}
+
+.prose .table-wrap:is([data-scroll='mid'], [data-scroll='end']) .table-frame::before,
+.prose .table-wrap:is([data-scroll='start'], [data-scroll='mid']) .table-frame::after {
+  opacity: 1;
+}
+
+/* 横向溢出提示:首次滚动后淡出 */
+.prose .table-wrap[data-scroll]::after {
+  content: '← 左右滑动查看 →';
+  display: block;
+  margin-top: 0.4em;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  text-align: right;
+  transition: opacity 0.3s ease;
+}
+
+.prose .table-wrap[data-scroll]:not([data-scroll='start'])::after {
+  opacity: 0;
+}
+
+/* 窄列宽:表头允许折行,首列给出可读宽度,四列以上的正文列保底 9em,多出的交给横向滚动 */
+@container (max-width: 560px) {
+  .prose th {
+    white-space: normal;
+  }
+
+  .prose td {
+    min-width: 6em;
+  }
+
+  .prose td:first-child {
+    min-width: 5.5em;
+  }
+
+  .prose table:has(th:nth-child(4)) td:not([align]) {
+    min-width: 9em;
+  }
+}
+
+/* 图片:墨色环替代灰边框,hover 轻抬提示可点击放大 */
+.prose img {
+  border-radius: var(--radius-block);
+  margin-inline: auto;
+  box-shadow: var(--shadow-figure);
+  cursor: zoom-in;
+  transition:
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+.prose img:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-figure-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prose img {
+    transition: none;
+  }
+
+  .prose img:hover {
+    transform: none;
+  }
+}
+
+/* 图片说明:浅灰斜体、接近正文大小,与正文拉开气质但不抢戏;
+   有说明的图自动编号 FIG. 01(等宽,与表号、代码语言徽章同一套标注字) */
+.prose figure {
+  margin: 2em 0;
+}
+
+.prose figure:has(> figcaption) {
+  counter-increment: prose-figure;
+}
+
+.prose figcaption {
+  margin-top: 10px;
+  text-align: center;
+  font-size: var(--text-lg);
+  font-style: italic;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.prose figcaption::before {
+  content: 'FIG. ' counter(prose-figure, decimal-leading-zero);
+  margin-right: 0.8em;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-style: normal;
+  font-weight: var(--weight-label);
+  letter-spacing: 0.14em;
+  color: var(--color-accent);
+}
+
+/* 公式(KaTeX 构建期渲染,见 astro.config) */
+.prose .katex {
+  font-size: 1.05em;
+}
+
+.prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.5em 0.2em;
+}
+
+.prose .katex-display > .katex {
+  white-space: nowrap;
+}
+
+/* 脚注 */
+.prose .footnotes {
+  margin-top: 3em;
+  padding-top: 1.5em;
+  background: linear-gradient(90deg, var(--color-hairline), transparent 70%) top / 100% 1px no-repeat;
+  font-size: 0.88em;
+  color: var(--color-muted);
+}
+
+.prose .footnotes ol {
+  padding-left: 1.2em;
+}
+
+.prose sup a {
+  font-family: var(--font-mono);
+  font-size: 0.75em;
+  text-decoration: none;
+}
+
+.prose a[data-footnote-ref] {
+  padding-inline: 2px;
+}
+
+@media (max-width: 640px) {
+  .prose {
+    font-size: 16.5px;
+  }
+}

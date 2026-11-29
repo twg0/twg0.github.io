@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageVisualStage from '../components/PageVisualStage.astro';
+import FloatingMainCard from '../components/FloatingMainCard.astro';
+import ArchiveGroup from '../components/ArchiveGroup.astro';
+import { getAllPosts, groupPostsByYear } from '../utils/posts';
+import { site } from '../data/site';
+
+const posts = await getAllPosts();
+const byYear = [...groupPostsByYear(posts).entries()];
+---
+
+<BaseLayout title="글" description={`${site.siteName}의 글 모음`}>
+  <PageVisualStage
+    title={site.pages.archive.title}
+    titleEn={site.pages.archive.titleEn}
+    description={site.pages.archive.description}
+    image={site.pageBackdrops.archive || undefined}
+    meta={`글 ${posts.length}편 · ${byYear.length}개 연도`}
+  />
+  <div class="shell-container">
+    <FloatingMainCard overlap="stage">
+      {
+        byYear.length > 0 ? (
+          byYear.map(([year, yearPosts]) => <ArchiveGroup year={year} posts={yearPosts} />)
+        ) : (
+          <p class="empty">아직 게시한 글이 없습니다.</p>
+        )
+      }
+    </FloatingMainCard>
+  </div>
+</BaseLayout>
+
+<style>
+  .empty {
+    padding: 40px 0;
+    text-align: center;
+    color: var(--color-muted);
+  }
+</style>

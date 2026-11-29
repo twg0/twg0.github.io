@@ -1,0 +1,202 @@
+---
+/**
+ * 精选文章卡:首页「精选文章」区块的卡片形态。
+ * 与 TechLinkCard 同一卡片语言(中性面、悬停抬升),身份标记为珊瑚星标;
+ * 整张卡是链接,元信息(日期/分类/前 3개 태그)只做展示,不嵌套链接。
+ */
+import Icon from './Icon.astro';
+import { formatDate, type Post } from '../utils/posts';
+import { u } from '../utils/url';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const { title, description, pubDate, category, tags } = post.data;
+const cardTags = tags.slice(0, 3);
+---
+
+<a href={u(`/posts/${post.id}`)} class="featured-post-card">
+  <div class="card-top">
+    <span class="card-star" aria-hidden="true">
+      <Icon name="star" size={17} />
+    </span>
+    <time class="card-date font-mono" datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
+  </div>
+  <h3 class="card-title">{title}</h3>
+  <p class="card-desc">{description}</p>
+  <div class="card-meta font-mono">
+    <span class="card-category">
+      <Icon name="folder" size={13} />
+      {category}
+    </span>
+    {
+      cardTags.length > 0 && (
+        <span class="card-tags">
+          {cardTags.map((tag) => (
+            <span class="card-tag">
+              <Icon name="tag" size={12} />
+              {tag}
+            </span>
+          ))}
+        </span>
+      )
+    }
+  </div>
+  <svg class="card-trace" aria-hidden="true"><path pathLength="100" /></svg>
+</a>
+
+<style>
+  .featured-post-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    color: var(--color-text);
+    transition:
+      border-color 0.25s ease,
+      box-shadow 0.25s ease,
+      transform 0.25s ease;
+  }
+
+  .featured-post-card:hover {
+    box-shadow: var(--shadow-raised);
+    transform: translateY(-2px);
+    color: var(--color-text);
+  }
+
+  /* 环绕描边:贴边框路径的珊瑚色线,hover 从左上角顺时针画一圈(先快后慢),离开反向收回(先慢后快)。 */
+  /* 路径由 card-trace.ts 从顶部中心生成,使用 pathLength=100 归一化动画;JS 就绪前 path 不可见,避免误播 */
+  .card-trace {
+    position: absolute;
+    inset: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
+    pointer-events: none;
+  }
+
+  .card-trace path {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 1.5px;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    opacity: 0;
+    transition:
+      stroke-dashoffset 0.5s cubic-bezier(0.55, 0.06, 0.68, 0.19),
+      opacity 0s;
+  }
+
+  .card-trace[data-trace-ready] path {
+    opacity: 1;
+  }
+
+  .featured-post-card:hover .card-trace path,
+  .featured-post-card:focus-visible .card-trace path {
+    stroke-dashoffset: 0;
+    transition:
+      stroke-dashoffset 0.6s cubic-bezier(0.22, 0.61, 0.36, 1),
+      opacity 0s;
+  }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  /* 精选身份:珊瑚淡染星标,与链接卡的组色图标位对应 */
+  .card-star {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
+
+  .card-date {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    transition: color 0.2s ease;
+  }
+
+  .featured-post-card:hover .card-title {
+    color: var(--color-accent-text);
+  }
+
+  .card-desc {
+    margin-top: 6px;
+    font-size: var(--text-md);
+    line-height: 1.7;
+    color: var(--color-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 1;
+  }
+
+  /* 底部元信息行:分类居左,标签居右(最多 3 个,与列表行同套色彩约定) */
+  .card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-label);
+  }
+
+  .card-category {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--color-contrast);
+    flex-shrink: 0;
+  }
+
+  .card-tags {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .card-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-accent-text);
+  }
+</style>
+
+<script>
+  import '../scripts/card-trace';
+</script>

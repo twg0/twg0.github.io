@@ -1,0 +1,123 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import FloatingMainCard from '../components/FloatingMainCard.astro';
+import Icon from '../components/Icon.astro';
+import { u } from '../utils/url';
+import { site } from '../data/site';
+---
+
+<BaseLayout title="404">
+  <section class="not-found-stage">
+    <div class="shell-container stage-center">
+      <p class="nf-code font-mono">404</p>
+      <h1 class="nf-title font-display">{site.pages.notFound.title}</h1>
+      <p class="nf-desc">{site.pages.notFound.description}</p>
+    </div>
+  </section>
+
+  <div class="shell-container">
+    <FloatingMainCard overlap="stage" class="nf-card">
+      <nav class="nf-links" aria-label="이동할 페이지">
+        <a href={u('/')} class="nf-link">
+          <Icon name="home" size={16} />
+          <span>
+            <strong>홈으로</strong>
+            <small>최근 글과 소식</small>
+          </span>
+        </a>
+        <a href={u('/archive')} class="nf-link">
+          <Icon name="archive" size={16} />
+          <span>
+            <strong>글 모음</strong>
+            <small>연도별 글 보기</small>
+          </span>
+        </a>
+        <a href={u('/tags')} class="nf-link">
+          <Icon name="tag" size={16} />
+          <span>
+            <strong>태그</strong>
+            <small>주제별 글 보기</small>
+          </span>
+        </a>
+      </nav>
+    </FloatingMainCard>
+  </div>
+</BaseLayout>
+
+<style>
+  .not-found-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52svh;
+    padding-top: calc(var(--nav-height) + 60px);
+    padding-bottom: 120px;
+    text-align: center;
+  }
+
+  .nf-code {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-label);
+    letter-spacing: 0.3em;
+    color: var(--color-accent-text);
+    margin-bottom: 16px;
+  }
+
+  .nf-title {
+    font-size: clamp(36px, 6vw, 52px);
+    font-weight: 700;
+  }
+
+  .nf-desc {
+    margin: 14px auto 0;
+    max-width: 420px;
+    font-size: var(--text-lg);
+    color: var(--color-muted);
+  }
+
+  .nf-card {
+    max-width: 720px;
+  }
+
+  .nf-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+
+  .nf-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    color: var(--color-text);
+    transition:
+      border-color 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .nf-link:hover {
+    border-color: var(--color-accent);
+    transform: translateY(-2px);
+    color: var(--color-text);
+  }
+
+  .nf-link span {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nf-link strong {
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+
+  .nf-link small {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+</style>
