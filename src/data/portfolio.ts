@@ -117,9 +117,9 @@ export const site = {
   timeline: [
     {
       date: '2018-12',
-      period: '2018.12 수료',
+      period: '2018.12',
       category: '교육',
-      title: 'K-Shield Jr. 제1기',
+      title: 'K-Shield Jr. 제1기 수료',
       description: '2018.09 – 2018.12 교육 과정',
     },
     {
@@ -145,23 +145,23 @@ export const site = {
     },
     {
       date: '2022-08',
-      period: '2022.08 졸업',
+      period: '2022.08',
       category: '학교',
-      title: '세종대학교 컴퓨터공학과',
-      description: '2020.03 편입 · 2022.08 졸업 · 평점 4.09 / 4.5',
+      title: '세종대학교 컴퓨터공학과 졸업',
+      description: '2020.03 편입 · 2022.08 졸업',
     },
     {
       date: '2023-09',
-      period: '2023.09 수료',
+      period: '2023.09',
       category: '교육',
-      title: '멋쟁이사자처럼 백엔드 스쿨 5기',
+      title: '멋쟁이사자처럼 백엔드 스쿨 5기 수료',
       description: '2023.04 – 2023.09 · Spring Boot, Docker, AWS를 이용한 서비스 개발·배포 교육',
     },
     {
       date: '2024-03',
-      period: '2024.03 입사',
+      period: '2024.03',
       category: '경력',
-      title: '메리츠화재해상보험',
+      title: '메리츠화재해상보험 입사',
       description: 'IT개발파트 · 기간계 서버와 대내외 연계 서비스 개발·운영',
     },
   ],
