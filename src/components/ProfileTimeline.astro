@@ -11,14 +11,14 @@ const timelineItems = [...portfolio.timeline].sort((a, b) => b.date.localeCompar
 
 {!compact && (
   <div class="timeline-key" aria-hidden="true">
-    <span>학교 · 회사</span>
+    <span>학교 · 회사 · 군복무</span>
     <span>자격증 · 교육 수료</span>
   </div>
 )}
 
 <ol class:list={['timeline-list', { compact }]}>
   {timelineItems.map((item) => (
-    <li class:list={['timeline-item', item.category === '학교' || item.category === '경력' ? 'timeline-left' : 'timeline-right']}>
+    <li class:list={['timeline-item', item.category === '학교' || item.category === '경력' || item.category === '군복무' ? 'timeline-left' : 'timeline-right']}>
       <span class="timeline-dot" aria-hidden="true"></span>
       <div class="timeline-content">
         <p class="timeline-meta font-mono">

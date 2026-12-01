@@ -116,11 +116,25 @@ export const site = {
   ],
   timeline: [
     {
+      date: '2017-12-14',
+      period: '2017.12.14',
+      category: '군복무',
+      title: '병장 만기 전역',
+      description: '2016.03.15 입대 · 2017.12.14 전역',
+    },
+    {
       date: '2018-12',
       period: '2018.12',
       category: '교육',
       title: 'K-Shield Jr. 제1기 수료',
       description: '2018.09 – 2018.12 교육 과정',
+    },
+    {
+      date: '2019-06',
+      period: '2019.06',
+      category: '학교',
+      title: '강남대학교 중퇴',
+      description: '2015.03 입학 · 2019.06 중퇴',
     },
     {
       date: '2021-08',
