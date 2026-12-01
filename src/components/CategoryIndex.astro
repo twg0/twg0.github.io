@@ -34,7 +34,7 @@ const metaOf = (name: string) => site.categoryMeta[name] ?? fallback;
           </div>
           <h2 class="card-name font-display">{name}</h2>
           <p class="card-desc">{meta.description}</p>
-          <p class="card-latest font-mono">최근 수정 {formatDate(posts[0].data.pubDate)}</p>
+          <p class="card-latest font-mono">{posts[0] ? `최근 수정 ${formatDate(posts[0].data.pubDate)}` : '아직 글이 없습니다'}</p>
           <svg class="card-trace" aria-hidden="true"><path pathLength="100" /></svg>
         </a>
       );

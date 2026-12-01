@@ -1,0 +1,105 @@
+---
+import Icon from './Icon.astro';
+import type { Post } from '../utils/posts';
+import { categoryMenu, categoryPath, filterCategoryPosts } from '../utils/category-filters';
+import { u } from '../utils/url';
+
+interface Props {
+  posts: Post[];
+  activeCategory?: string;
+  activeTag?: string;
+  allActive?: boolean;
+}
+
+const { posts, activeCategory, activeTag, allActive = false } = Astro.props;
+const menu = categoryMenu(posts);
+---
+
+<nav class="filter-sidebar" aria-label="글 필터">
+  <a class:list={['all-link', { active: allActive }]} href={u('/archive')} aria-current={allActive ? 'page' : undefined}>
+    <span>모든 글</span><span class="count font-mono">{posts.length}</span>
+  </a>
+  {
+    menu.map(({ category, tags }) => {
+      const categoryPosts = filterCategoryPosts(posts, category);
+      return (
+        <details open={activeCategory === category}>
+          <summary>
+            <span class="category-name">{category}</span>
+            <span class="summary-end">
+              <span class="count font-mono">{categoryPosts.length}</span>
+              <span class="chevron"><Icon name="chevron-down" size={16} /></span>
+            </span>
+          </summary>
+          <div class="filter-sublist">
+            <a
+              class:list={['filter-link', { active: activeCategory === category && !activeTag }]}
+              href={u(categoryPath(category))}
+              aria-current={activeCategory === category && !activeTag ? 'page' : undefined}
+            >
+              <span>전체 글</span><span class="count font-mono">{categoryPosts.length}</span>
+            </a>
+            {tags.map(({ label, tag }) => (
+              <a
+                class:list={['filter-link', { active: activeCategory === category && activeTag === tag }]}
+                href={u(categoryPath(category, tag))}
+                aria-current={activeCategory === category && activeTag === tag ? 'page' : undefined}
+              >
+                <span>{label}</span>
+                <span class="count font-mono">{filterCategoryPosts(categoryPosts, category, tag).length}</span>
+              </a>
+            ))}
+          </div>
+        </details>
+      );
+    })
+  }
+</nav>
+
+<style>
+  .filter-sidebar {
+    padding: 16px 14px;
+    background: var(--color-card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-main-card);
+  }
+  .all-link, .filter-link, summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 42px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-label);
+  }
+  .all-link:hover, .filter-link:hover, summary:hover {
+    background: var(--color-surface-raised);
+    color: var(--color-accent-text);
+  }
+  .all-link.active, .filter-link.active {
+    background: var(--color-contrast-soft);
+    color: var(--color-contrast);
+  }
+  .count { color: var(--color-muted); font-size: var(--text-xs); }
+  details { border-top: 1px solid var(--color-border); margin-top: 6px; padding-top: 6px; }
+  summary { cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  .category-name { min-width: 0; }
+  .summary-end, .chevron { display: inline-flex; align-items: center; }
+  .summary-end { gap: 8px; }
+  .chevron { transition: transform 0.2s ease; }
+  details[open] .chevron { transform: rotate(180deg); }
+  .filter-sublist {
+    margin: 2px 0 10px 14px;
+    padding-left: 10px;
+    border-left: 1px solid var(--color-border);
+  }
+  .filter-link { min-height: 38px; font-weight: 400; }
+  .filter-link span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  @media (max-width: 767px) {
+    .filter-sidebar { padding: 18px 14px; border-radius: 20px; }
+  }
+</style>

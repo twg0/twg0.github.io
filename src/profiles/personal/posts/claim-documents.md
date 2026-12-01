@@ -3,7 +3,7 @@ title: 고객 맞춤 구비서류 서비스 구축
 description: 계약·담보·위험단위별로 필요한 청구서류를 안내하고 고객 문의를 줄인 서비스 구축 경험입니다.
 pubDate: 2026-11-30
 category: 프로젝트
-tags: [Java, Spring, JavaScript, Oracle, XPlatform]
+tags: [메리츠화재해상보험, Java, Spring, JavaScript, Oracle, XPlatform]
 draft: false
 ---
 

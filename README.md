@@ -24,6 +24,8 @@ npm run dev
 
 글에는 `title`, `description`, `pubDate`, `category`, `tags`를 입력합니다. `draft: true`인 글은 사이트에 표시되지 않습니다. `first-post.md`는 비공개 작성 예시입니다.
 
+글 목록의 왼쪽 분류 메뉴는 `src/profiles/personal/site.ts`의 `categoryMenu`에서 직접 관리합니다. 새 태그를 메뉴에 추가할 때는 해당 카테고리의 `tags`에 `{ label: '표시 이름', tag: '글의 태그 값' }`을 넣고, 글 파일의 `tags`에도 같은 태그 값을 추가하세요. 예를 들어 프로젝트 글에 `메리츠화재해상보험`을 추가하면 **프로젝트 → 메리츠화재해상보험**에서 보입니다. 메뉴에 등록하지 않은 기술 태그는 기존 태그 페이지에서 계속 사용할 수 있습니다.
+
 ## GitHub Pages 배포
 
 저장소 이름을 `twg0.github.io`로 만들고 `main` 브랜치를 푸시합니다. GitHub 저장소의 **Settings → Pages → Build and deployment**에서 **GitHub Actions**를 선택하면 `.github/workflows/deploy.yml`이 배포합니다.

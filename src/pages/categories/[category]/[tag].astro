@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PageVisualStage from '../../../components/PageVisualStage.astro';
+import CategoryFilterLayout from '../../../components/CategoryFilterLayout.astro';
+import PostList from '../../../components/PostList.astro';
+import { getAllPosts } from '../../../utils/posts';
+import { configuredCategoryMenu, filterCategoryPosts } from '../../../utils/category-filters';
+import { site } from '../../../data/site';
+
+export async function getStaticPaths() {
+  const posts = await getAllPosts();
+  return configuredCategoryMenu().flatMap(({ category, tags }) =>
+    tags.map(({ tag, label }) => ({
+      params: { category, tag },
+      props: { category, tag, label, posts: filterCategoryPosts(posts, category, tag), allPosts: posts },
+    })),
+  );
+}
+
+const { category, tag, label, posts, allPosts } = Astro.props;
+---
+
+<BaseLayout title={`${category} · ${label}`} description={`「${category}」 카테고리의 「${label}」 글`}>
+  <PageVisualStage
+    title={label}
+    description={`${category} · ${label}`}
+    image={site.pageBackdrops.categories || undefined}
+    meta={`${posts.length}편의 글`}
+  />
+  <CategoryFilterLayout posts={allPosts} activeCategory={category} activeTag={tag}>
+    <PostList posts={posts} showUpdated emptyText="이 분류에는 아직 글이 없습니다." />
+  </CategoryFilterLayout>
+</BaseLayout>

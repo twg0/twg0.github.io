@@ -56,8 +56,14 @@ export const site = {
   categoryMeta: {
     백엔드: { icon: 'code', tone: 'contrast', description: '백엔드 개발 기록' },
     프로젝트: { icon: 'layers', tone: 'steel', description: '프로젝트 회고' },
+    공부: { icon: 'book-open', tone: 'contrast', description: '배운 내용을 정리한 글' },
     기록: { icon: 'pen-line', tone: 'accent', description: '개발과 학습의 기록' },
   } as Record<string, { icon: string; tone: 'accent' | 'contrast' | 'steel'; description: string }>,
+  // 왼쪽 글 분류 메뉴에 보일 태그만 수동으로 등록합니다. 글에도 같은 태그를 입력하세요.
+  categoryMenu: [
+    { category: '프로젝트', tags: [{ label: '메리츠화재해상보험', tag: '메리츠화재해상보험' }, { label: '사이드', tag: '사이드' }] },
+    { category: '공부', tags: [{ label: '알고리즘', tag: '알고리즘' }, { label: 'CS', tag: 'CS' }, { label: 'JAVA', tag: 'Java' }] },
+  ],
   flipRow: {
     interval: 3000,
     panels: [

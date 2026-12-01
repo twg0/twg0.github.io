@@ -1,0 +1,44 @@
+---
+import FloatingMainCard from './FloatingMainCard.astro';
+import CategoryFilterSidebar from './CategoryFilterSidebar.astro';
+import type { Post } from '../utils/posts';
+
+interface Props {
+  posts: Post[];
+  activeCategory?: string;
+  activeTag?: string;
+  allActive?: boolean;
+}
+
+const { posts, activeCategory, activeTag, allActive = false } = Astro.props;
+---
+
+<div class="shell-container category-browser">
+  <aside class="browser-sidebar">
+    <CategoryFilterSidebar posts={posts} activeCategory={activeCategory} activeTag={activeTag} allActive={allActive} />
+  </aside>
+  <FloatingMainCard overlap="none" class="category-browser-content">
+    <slot />
+  </FloatingMainCard>
+</div>
+
+<style>
+  .category-browser {
+    position: relative;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: minmax(190px, 230px) minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+    margin-top: clamp(-72px, -5vw, -40px);
+  }
+  .browser-sidebar { min-width: 0; }
+  .category-browser :global(.category-browser-content.overlap-none) {
+    min-width: 0;
+    max-width: none;
+    margin-top: 0;
+  }
+  @media (max-width: 767px) {
+    .category-browser { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: -28px; }
+  }
+</style>

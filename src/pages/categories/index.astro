@@ -1,13 +1,17 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageVisualStage from '../../components/PageVisualStage.astro';
-import FloatingMainCard from '../../components/FloatingMainCard.astro';
+import CategoryFilterLayout from '../../components/CategoryFilterLayout.astro';
 import CategoryIndex from '../../components/CategoryIndex.astro';
-import { getAllPosts, collectCategories } from '../../utils/posts';
+import { getAllPosts } from '../../utils/posts';
+import { categoryMenu, filterCategoryPosts } from '../../utils/category-filters';
 import { site } from '../../data/site';
 
 const posts = await getAllPosts();
-const categories = [...collectCategories(posts).entries()];
+const categories: [string, typeof posts][] = categoryMenu(posts).map(({ category }) => [
+  category,
+  filterCategoryPosts(posts, category),
+]);
 ---
 
 <BaseLayout title="카테고리" description={`${site.siteName}의 글 카테고리`}>
@@ -18,11 +22,9 @@ const categories = [...collectCategories(posts).entries()];
     image={site.pageBackdrops.categories || undefined}
     meta={`${categories.length}개 카테고리`}
   />
-  <div class="shell-container">
-    <FloatingMainCard overlap="stage">
-      {categories.length > 0 ? <CategoryIndex categories={categories} /> : <p class="empty">아직 카테고리가 없습니다.</p>}
-    </FloatingMainCard>
-  </div>
+  <CategoryFilterLayout posts={posts}>
+    {categories.length > 0 ? <CategoryIndex categories={categories} /> : <p class="empty">아직 카테고리가 없습니다.</p>}
+  </CategoryFilterLayout>
 </BaseLayout>
 
 <style>

@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageVisualStage from '../components/PageVisualStage.astro';
-import FloatingMainCard from '../components/FloatingMainCard.astro';
+import CategoryFilterLayout from '../components/CategoryFilterLayout.astro';
 import ArchiveGroup from '../components/ArchiveGroup.astro';
 import { getAllPosts, groupPostsByYear } from '../utils/posts';
 import { site } from '../data/site';
@@ -18,17 +18,15 @@ const byYear = [...groupPostsByYear(posts).entries()];
     image={site.pageBackdrops.archive || undefined}
     meta={`글 ${posts.length}편 · ${byYear.length}개 연도`}
   />
-  <div class="shell-container">
-    <FloatingMainCard overlap="stage">
-      {
-        byYear.length > 0 ? (
-          byYear.map(([year, yearPosts]) => <ArchiveGroup year={year} posts={yearPosts} />)
-        ) : (
-          <p class="empty">아직 게시한 글이 없습니다.</p>
-        )
-      }
-    </FloatingMainCard>
-  </div>
+  <CategoryFilterLayout posts={posts} allActive>
+    {
+      byYear.length > 0 ? (
+        byYear.map(([year, yearPosts]) => <ArchiveGroup year={year} posts={yearPosts} />)
+      ) : (
+        <p class="empty">아직 게시한 글이 없습니다.</p>
+      )
+    }
+  </CategoryFilterLayout>
 </BaseLayout>
 
 <style>

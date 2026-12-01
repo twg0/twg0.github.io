@@ -1,22 +1,21 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageVisualStage from '../../components/PageVisualStage.astro';
-import FloatingMainCard from '../../components/FloatingMainCard.astro';
+import CategoryFilterLayout from '../../components/CategoryFilterLayout.astro';
 import PostList from '../../components/PostList.astro';
-import { getAllPosts, collectCategories } from '../../utils/posts';
+import { getAllPosts } from '../../utils/posts';
+import { categoryMenu, filterCategoryPosts } from '../../utils/category-filters';
 import { site } from '../../data/site';
-import { u } from '../../utils/url';
 
 export async function getStaticPaths() {
-  const posts = await getAllPosts();
-  const categories = collectCategories(posts);
-  return [...categories.entries()].map(([category, list]) => ({
+  const allPosts = await getAllPosts();
+  return categoryMenu(allPosts).map(({ category }) => ({
     params: { category },
-    props: { category, posts: list },
+    props: { category, posts: filterCategoryPosts(allPosts, category), allPosts },
   }));
 }
 
-const { category, posts } = Astro.props;
+const { category, posts, allPosts } = Astro.props;
 ---
 
 <BaseLayout title={`카테고리 · ${category}`} description={`「${category}」 카테고리의 글`}>
@@ -25,21 +24,7 @@ const { category, posts } = Astro.props;
     image={site.pageBackdrops.categories || undefined}
     meta={`${posts.length}편의 글`}
   />
-  <div class="shell-container">
-    <FloatingMainCard overlap="stage">
-      <PostList posts={posts} showUpdated />
-      <p class="back-line">
-        <a href={u('/categories')}>← 모든 카테고리</a>
-      </p>
-    </FloatingMainCard>
-  </div>
+  <CategoryFilterLayout posts={allPosts} activeCategory={category}>
+    <PostList posts={posts} showUpdated emptyText="이 카테고리에는 아직 글이 없습니다." />
+  </CategoryFilterLayout>
 </BaseLayout>
-
-<style>
-  .back-line {
-    margin-top: 28px;
-    padding-top: 20px;
-    border-top: 1px solid var(--color-border);
-    font-size: var(--text-md);
-  }
-</style>

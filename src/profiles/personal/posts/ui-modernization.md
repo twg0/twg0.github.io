@@ -3,7 +3,7 @@ title: UI 차세대 프로젝트
 description: XPlatform 기반 기간계 화면을 WebSquare로 전환하고 Claude Code로 개발·테스트 시간을 줄인 경험입니다.
 pubDate: 2026-11-30
 category: 프로젝트
-tags: [JavaScript, WebSquare, XPlatform, Claude Code]
+tags: [메리츠화재해상보험, JavaScript, WebSquare, XPlatform, Claude Code]
 draft: false
 ---
 

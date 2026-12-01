@@ -3,7 +3,7 @@ title: 실손24 서비스 구축
 description: 보험개발원 REST API와 인증·전자서명을 연계해 보험금 청구 서비스를 구축한 경험입니다.
 pubDate: 2026-11-30
 category: 프로젝트
-tags: [Java, Spring, Oracle, REST API, JWT, 전자서명]
+tags: [메리츠화재해상보험, Java, Spring, Oracle, REST API, JWT, 전자서명]
 draft: false
 ---
 

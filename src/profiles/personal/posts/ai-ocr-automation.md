@@ -3,7 +3,7 @@ title: AI-OCR 기반 문서 자동입력 서비스 구축
 description: 일 10만 장 이상의 문서 이미지를 AI 모델과 연계하고 기간계 입력까지 자동화한 경험입니다.
 pubDate: 2026-11-30
 category: 프로젝트
-tags: [Java, Spring, Oracle, Redis, RabbitMQ, Docker, Kubernetes, AI-OCR]
+tags: [메리츠화재해상보험, Java, Spring, Oracle, Redis, RabbitMQ, Docker, Kubernetes, AI-OCR]
 draft: false
 ---
 
