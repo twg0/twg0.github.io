@@ -133,7 +133,7 @@ export const site = {
       date: '2019-06',
       period: '2019.06',
       category: '학교',
-      title: '강남대학교 중퇴',
+      title: '강남대학교 법학과 중퇴',
       description: '2015.03 입학 · 2019.06 중퇴',
     },
     {
