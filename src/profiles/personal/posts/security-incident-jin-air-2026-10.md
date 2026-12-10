@@ -3,7 +3,7 @@ title: "[진에어] 2026년 10월 회원정보 조회 API 침해 사고"
 description: "회원정보 조회 API에 대한 비정상 접근과 회원 1,454명 정보 유출, 대응을 정리했다."
 pubDate: 2026-12-10
 category: 뉴스
-tags: [보안사고, 진에어, 조회 API 비정상 접근]
+tags: [보안사고, 진에어, 조회 API 비정상 접근, GPT]
 draft: false
 ---
 

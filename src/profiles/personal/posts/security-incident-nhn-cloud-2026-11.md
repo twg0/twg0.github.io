@@ -3,7 +3,7 @@ title: "[NHN클라우드] 2026년 11월 광주 리전 침해 사고"
 description: "11월 29일 시작된 NHN클라우드 인프라 침해의 발견·신고 시점과 피해 조사 현황을 정리했다."
 pubDate: 2026-12-10
 category: 뉴스
-tags: [보안사고, NHN클라우드, GPU 드라이버 취약점]
+tags: [보안사고, NHN클라우드, GPU 드라이버 취약점, GPT]
 draft: false
 ---
 

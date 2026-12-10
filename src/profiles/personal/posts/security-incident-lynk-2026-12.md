@@ -3,7 +3,7 @@ title: "[링크(LYNK)] 2026년 12월 가맹점·회원정보 유출 사고"
 description: "링크(LYNK)의 가맹점·회원정보 유출 사고 경위와 피해 규모, 대응을 정리했다."
 pubDate: 2026-12-10
 category: 뉴스
-tags: [보안사고, 링크(LYNK), 시스템 취약점]
+tags: [보안사고, 링크(LYNK), 시스템 취약점, GPT]
 draft: false
 ---
 

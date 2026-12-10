@@ -3,7 +3,7 @@ title: "[NC 다이노스] 2026년 12월 회원정보 유출 사고"
 description: "NC 다이노스의 회원정보 유출 사고 경위와 피해 규모, 대응을 공식 발표와 관련 보도로 정리했다."
 pubDate: 2026-12-10
 category: 뉴스
-tags: [보안사고, NC 다이노스, 접속 키 유출]
+tags: [보안사고, NC 다이노스, 접속 키 유출, GPT]
 draft: false
 ---
 

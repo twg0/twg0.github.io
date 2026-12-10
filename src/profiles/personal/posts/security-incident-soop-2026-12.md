@@ -3,7 +3,7 @@ title: "[SOOP] 2026년 12월 개인정보 유출 사고"
 description: "SOOP의 개인정보 유출 사고 경위와 피해 규모, 대응을 공식 발표와 관련 보도로 정리했다."
 pubDate: 2026-12-10
 category: 뉴스
-tags: [보안사고, SOOP, SQL 인젝션]
+tags: [보안사고, SOOP, SQL 인젝션, GPT]
 draft: false
 ---
 

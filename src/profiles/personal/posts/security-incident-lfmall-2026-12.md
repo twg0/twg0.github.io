@@ -3,7 +3,7 @@ title: "[LF몰] 2026년 12월 고객 개인정보 유출 사고"
 description: "LF몰 개인정보처리시스템 비인가 접근 사고의 시각, 피해 규모와 대응을 정리했다."
 pubDate: 2026-12-10
 category: 뉴스
-tags: [보안사고, LF몰, 비인가 접근]
+tags: [보안사고, LF몰, 비인가 접근, GPT]
 draft: false
 ---
 

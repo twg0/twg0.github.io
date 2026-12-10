@@ -3,7 +3,7 @@ title: "[CJ올리브영] 2026년 11월 업무 시스템 침해 사고"
 description: "CJ올리브영 업무 시스템 비인가 접근으로 발생한 개인정보 유출과 대응을 정리했다."
 pubDate: 2026-12-10
 category: 뉴스
-tags: [보안사고, CJ올리브영, 비인가 접근]
+tags: [보안사고, CJ올리브영, 비인가 접근, GPT]
 draft: false
 ---
 

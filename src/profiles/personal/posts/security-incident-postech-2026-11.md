@@ -3,7 +3,7 @@ title: "[포항공과대학교(POSTECH)] 2026년 11월 보안사고"
 description: "포항공과대학교(POSTECH)의 2026년 11월 보안사고 경위와 피해 규모, 대응을 공식 발표와 관련 보도로 정리했다."
 pubDate: 2026-12-10
 category: 뉴스
-tags: ["보안사고", "포항공과대학교(POSTECH)", "관리자 계정 침해"]
+tags: ["보안사고", "포항공과대학교(POSTECH)", "관리자 계정 침해", "GPT"]
 draft: false
 ---
 

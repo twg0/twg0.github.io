@@ -3,7 +3,7 @@ title: "[KB국민은행] 2026년 10월 보안사고"
 description: "KB국민은행의 2026년 10월 공개 사고 경위와 피해 범위, 대응을 정리했다."
 pubDate: 2026-12-10
 category: 뉴스
-tags: [보안사고, KB국민은행, 비인가 접근]
+tags: [보안사고, KB국민은행, 비인가 접근, GPT]
 draft: false
 ---
 

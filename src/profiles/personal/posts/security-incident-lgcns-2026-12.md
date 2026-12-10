@@ -3,7 +3,7 @@ title: "[LG CNS] 2026년 12월 침해 의심 사고"
 description: "LG CNS의 침해 의심 사고 경위와 피해 규모, 대응을 공식 발표와 관련 보도로 정리했다."
 pubDate: 2026-12-10
 category: 뉴스
-tags: [보안사고, LG CNS, 클라우드PC 침해]
+tags: [보안사고, LG CNS, 클라우드PC 침해, GPT]
 draft: false
 ---
 

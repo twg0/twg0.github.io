@@ -3,7 +3,7 @@ title: "[SSG닷컴] 2026년 11월 보안사고"
 description: "SSG닷컴의 2026년 11월 보안사고 경위와 피해 규모, 대응을 공식 발표와 관련 보도로 정리했다."
 pubDate: 2026-12-10
 category: 뉴스
-tags: ["보안사고", "SSG닷컴", "조회 기능 취약점"]
+tags: ["보안사고", "SSG닷컴", "조회 기능 취약점", "GPT"]
 draft: false
 ---
 
