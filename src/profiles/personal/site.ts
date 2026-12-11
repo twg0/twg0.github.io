@@ -63,7 +63,7 @@ export const site = {
   // 왼쪽 글 분류 메뉴에 보일 태그만 수동으로 등록합니다. 글에도 같은 태그를 입력하세요.
   categoryMenu: [
     { category: '프로젝트', tags: [{ label: '메리츠화재해상보험', tag: '메리츠화재해상보험' }, { label: '사이드', tag: '사이드' }] },
-    { category: '공부', tags: [{ label: '알고리즘', tag: '알고리즘' }, { label: 'CS', tag: 'CS' }, { label: 'JAVA', tag: 'Java' }] },
+    { category: '공부', tags: [{ label: '알고리즘', tag: '알고리즘' }, { label: '언어', tag: '언어' }, { label: 'Tool', tag: 'Tool' }, { label: 'CS', tag: 'CS' }, { label: 'JAVA', tag: 'Java' }, { label: 'MySQL', tag: 'MySQL' }, { label: 'Spring', tag: 'Spring' }, { label: '프로젝트', tag: '프로젝트' }, { label: 'News', tag: 'News' }, { label: 'Note', tag: 'Note' }, { label: '간단 메모', tag: '간단 메모' }] },
     { category: '뉴스', tags: [{ label: '보안사고', tag: '보안사고' }] },
   ],
   flipRow: {
