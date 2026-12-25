@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>글쓰기 · 서재혁</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf9f6;color:#272923;font:15px/1.7 system-ui,sans-serif;word-break:keep-all}
+header,nav,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:16px 5vw;border-bottom:1px solid #deded7;background:white}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit;border:0;background:transparent;min-width:0}
+button{cursor:pointer;border-radius:7px;padding:6px 12px;font-weight:550}
+button:hover,button.on{background:#e5ece6;color:#225b47}
+#save{background:#275b49;color:white;padding:8px 18px}
+#status{margin-left:auto;color:#526b5e;font-size:13px}
+main{max-width:880px;margin:36px auto;padding:0 26px}
+form{background:white;border:1px solid #e6e5de;border-radius:16px;box-shadow:0 6px 30px #42361706;padding:clamp(18px,4vw,48px)}
+label,footer,summary{font-size:13px;color:#747971}
+label{flex:1;min-width:125px}
+input,select{display:block;width:100%;padding:7px 0;color:#252d29;font-size:15px}
+.row input,select{border-bottom:1px solid #e6e6df}
+#title{font-weight:750;font-size:clamp(26px,4vw,38px);letter-spacing:-1px}
+#description{font-size:17px;margin-bottom:20px}
+#tagsLabel{flex:2}
+nav{position:sticky;top:0;background:white;z-index:1;border-block:1px solid #e6e6df;margin:26px 0 16px;padding:7px 0;gap:3px}
+nav button{padding:4px 9px;font-size:14px}
+.tiptap{min-height:38vh;font-size:17px;line-height:1.85;outline:none;overflow-wrap:anywhere}
+.tiptap p.is-editor-empty:first-child:before{content:attr(data-placeholder);float:left;height:0;pointer-events:none;color:#999}
+h1,h2,h3{line-height:1.4;letter-spacing:-.03em}
+blockquote{margin:1em 0;padding-left:18px;border-left:3px solid #60937a;color:#526b5e}
+pre{background:#202b29;color:white;border-radius:10px;padding:16px;overflow:auto}
+li p{margin:0}
+footer{justify-content:space-between;margin-top:12px}
+summary{cursor:pointer}
+#source{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){main{padding:0 8px;margin:12px auto}#status{order:4;width:100%}header{gap:5px;justify-content:space-between}}
+dialog{width:min(620px,94vw);border:none;border-radius:16px;padding:24px;color:inherit}
+dialog::backdrop{background:#162b2466}
+dialog strong{margin-right:auto;font-size:20px}
+#query{border-bottom:1px solid #ddd;margin:12px 0}
+#results{max-height:52vh;overflow:auto}
+#results button{display:block;width:100%;text-align:left;padding:12px 6px;border-bottom:1px solid #eee;overflow-wrap:anywhere}
+#results small{display:block;color:#69756c}
+#raw{box-sizing:border-box;width:100%;min-height:50vh;resize:vertical;font:15px/1.8 monospace;border:1px solid #ddd;padding:14px}
+#note{color:#526b5e;font-size:14px}
+[hidden]{display:none!important}
+</style>
+<header><a href="/">← 블로그 홈</a><span id="status" role="status">로컬에서 작성 중</span><button id="open">기존 글 불러오기</button><button id="fresh">새 글</button><button id="save" form="post" disabled>파일 저장</button></header>
+<dialog id="picker" aria-label="기존 글 불러오기">
+<div class="row"><strong>기존 글 불러오기</strong><button id="close">닫기</button></div>
+<input type="search" id="query" aria-label="글 검색" placeholder="제목, 파일명, 카테고리 검색" autofocus>
+<div id="results"></div>
+</dialog>
+<main>
+<form id="post">
+<input id="title" placeholder="글 제목" aria-label="글 제목" required>
+<input id="description" placeholder="글 목록에 표시할 한 줄 요약" aria-label="요약" required>
+<div class="row">
+<label>카테고리<select id="category"></select></label>
+<label>작성일<input type="date" id="pubDate" required></label>
+<label id="tagsLabel">태그<input id="tags" placeholder="쉼표로 구분"></label>
+</div>
+<label>파일명 (.md)<input id="slug" placeholder="제목에서 자동 생성" required maxlength="80" pattern="[a-z0-9가-힣][a-z0-9가-힣\-]{0,79}" title="영문 소문자, 숫자, 한글, 하이픈을 사용하세요"></label>
+<p id="note" hidden></p><textarea id="raw" aria-label="Markdown 본문" hidden></textarea>
+<nav aria-label="서식"></nav>
+<div id="editor"></div>
+<details><summary>Markdown 원문 보기</summary><pre id="source"></pre></details>
+</form>
+<footer><span>이 브라우저에 자동 임시 저장 · 파일 저장 시 로컬 글 목록에 반영</span><span id="count"></span></footer>
+</main>
+<script type="module" src="/scripts/writer.js"></script>
+</html>
