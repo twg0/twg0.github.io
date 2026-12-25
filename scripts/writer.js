@@ -5,9 +5,25 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { site } from '../src/profiles/active/site.ts';
 
 const $ = id => document.getElementById(id);
-const key = 'blog:writer:v1';
+const embedded = window.parent !== window && new URLSearchParams(location.search).get('edit');
+const key = embedded ? 'blog:edit:'+embedded : 'blog:writer:v1';
 const fields = ['title','description','category','pubDate','tags','slug'];
-const draft = JSON.parse(localStorage.getItem(key) || '{}');
+let draft = JSON.parse(localStorage.getItem(key) || '{}');
+if (embedded) {
+  $('open').hidden=$('fresh').hidden=document.querySelector('header a').hidden=true;
+  $('post').hidden=true;
+  try {
+    const item=await getPosts('?slug='+encodeURIComponent(embedded));
+    if (!draft.dirty || draft.saved?.revision !== item.revision) {
+      draft={...item,tags:item.tags?.join(', ') || '',original:item.body,isDraft:item.draft,
+        manual:true,saved:{slug:item.slug,revision:item.revision}};
+    }
+    $('post').hidden=false;
+  } catch (error) {
+    $('status').textContent=error.message;
+    throw error;
+  }
+}
 for (const name of Object.keys(site.categoryMeta)) $('category').add(new Option(name,name));
 $('category').value = '공부';
 $('pubDate').value = new Date().toLocaleDateString('sv-SE');
@@ -89,6 +105,7 @@ function persist() {
   }
 }
 function changed() {
+  if (embedded) parent.postMessage('writer-dirty',location.origin);
   dirty=true;
   render();
   if (persist()) $('status').textContent='브라우저에 임시 저장됨';
@@ -120,6 +137,11 @@ $('post').onsubmit=async event=>{
     const result=await response.json();
     if (!response.ok) throw new Error(result.error);
     saved={slug:post.slug,revision:result.revision};
+    if (embedded && !dirty) {
+      localStorage.removeItem(key);
+      parent.postMessage('writer-saved', location.origin);
+      return;
+    }
     if (persist()) $('status').textContent=dirty?'추가 변경 사항이 있습니다':post.slug+'.md 저장 완료';
   } catch (error) {
     dirty=true;
@@ -137,6 +159,7 @@ document.addEventListener('keydown',event=>{
 render();
 if (draft.doc || original != null) $('status').textContent=dirty?'이전 작업을 복원했습니다':$('slug').value+'.md';
 $('save').disabled=false;
+if (embedded && dirty) parent.postMessage('writer-dirty',location.origin);
 let items=[];
 async function getPosts(suffix='') {
   const response=await fetch('/write/posts'+suffix,{headers:{'X-Local-Writer':'1'}});

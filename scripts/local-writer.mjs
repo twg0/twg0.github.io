@@ -1,3 +1,5 @@
+import { homeStore } from './home-store.mjs';
+const home = homeStore(new URL('../src/',import.meta.url));
 import { readFile, writeFile, readdir, lstat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { parseDocument, stringify } from 'yaml';
@@ -80,10 +82,10 @@ export function localWriter() {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const route = req.url.split('?')[0].replace(/\/$/, '');
-        if (!['/write','/write/save','/write/posts'].includes(route)) return next();
+        if (!['/write','/write/save','/write/posts','/write/home'].includes(route)) return next();
         const host = req.headers.host;
         res.setHeader('Cache-Control', 'no-store');
-        res.setHeader('X-Frame-Options', 'DENY');
+        res.setHeader('X-Frame-Options', 'SAMEORIGIN');
         if (!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress) ||
             !/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(host)) {
           res.writeHead(403).end();
@@ -94,9 +96,10 @@ export function localWriter() {
           res.end(await readFile(new URL('./writer.html', import.meta.url)));
           return;
         }
-        if (route === '/write/posts' && req.method === 'GET' && req.headers['x-local-writer'] === '1') {
+        if (['/write/home','/write/posts'].includes(route) && req.method === 'GET' && req.headers['x-local-writer'] === '1') {
           res.setHeader('Content-Type','application/json');
           try {
+            if (route === '/write/home') return res.end(JSON.stringify(await home.read()));
             const slug = new URL(req.url,'http://localhost').searchParams.get('slug');
             if (slug === null) return res.end(JSON.stringify(await listPosts()));
             const {meta,body,revision} = await readPost(posts,slug);
@@ -105,7 +108,7 @@ export function localWriter() {
             return res.writeHead(400).end(JSON.stringify({error:'파일을 열 수 없습니다. 글 형식을 확인하세요.'}));
           }
         }
-        if (route !== '/write/save' || req.method !== 'POST' ||
+        if (!['/write/home','/write/save'].includes(route) || req.method !== 'POST' ||
             req.headers.origin !== 'http://' + host || req.headers['content-type'] !== 'application/json') {
           res.writeHead(403).end();
           return;
@@ -116,9 +119,9 @@ export function localWriter() {
           req.setEncoding('utf8');
           for await (const chunk of req) {
             raw += chunk;
-            if (raw.length > 2000000) throw new Error('글 크기가 너무 큽니다.');
+            if (raw.length > (route === '/write/home' ? 12000000 : 2000000)) throw new Error('글 크기가 너무 큽니다.');
           }
-          res.end(JSON.stringify(await savePost(posts, JSON.parse(raw))));
+          res.end(JSON.stringify(route === '/write/home' ? await home.save(JSON.parse(raw)) : await savePost(posts, JSON.parse(raw))));
         } catch (err) {
           res.statusCode = 400;
           res.end(JSON.stringify({ error: err.code === 'EEXIST' ? '같은 이름의 파일이 있습니다. 파일명을 바꿔주세요.' :

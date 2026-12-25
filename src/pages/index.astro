@@ -138,8 +138,8 @@ const statsSegments: StatSegment[] = firstPost
             <p class="intro-name font-display">{site.author}</p>
             <img
               class="solved-badge"
-              src="https://mazassumnida.wtf/api/v2/generate_badge?boj=fruit1445"
-              alt="fruit1445의 Solved.ac 프로필"
+              src={"https://mazassumnida.wtf/api/v2/generate_badge?boj=" + portfolio.boj}
+              alt={portfolio.boj + "의 Solved.ac 프로필"}
               width="350"
               height="170"
             />
@@ -215,8 +215,7 @@ const statsSegments: StatSegment[] = firstPost
         {/* 연락 및 구독 */}
         <section class="home-contact">
           <p class="contact-text">
-            새 글은 <a href={u('/rss.xml')}>RSS</a>로 받아볼 수 있습니다. 이메일로도 연락해 주세요:
-            <a href={`mailto:${site.email}`}>{site.email}</a>
+            새 글은 <a href={u('/rss.xml')}>RSS</a>로 받아볼 수 있습니다.{site.email && <span> 이메일로도 연락해 주세요: <a href={`mailto:${site.email}`}>{site.email}</a></span>}
           </p>
           <a href={u('/archive')} class="contact-cta font-ui">
             모든 글 보기 <Icon name="arrow-right" size={15} />

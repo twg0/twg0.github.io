@@ -1,3 +1,5 @@
+import home from '../../data/home.json' with { type: 'json' };
+const email = home.connect.find(item => item.href.startsWith('mailto:'))?.href.slice(7) ?? '';
 export interface FlipItem {
   icon: string;
   text: string;
@@ -10,16 +12,16 @@ export interface FlipPanel {
 }
 
 export const site = {
-  siteName: '서재혁',
+  siteName: home.profile.name,
   siteUrl: 'https://twg0.github.io',
-  siteNameEn: 'JAEHYUK SEO',
-  author: '서재혁',
-  bio: '약속과 소통을 중요하게 생각하는 백엔드 개발자입니다.',
+  siteNameEn: home.hero.titleEn,
+  author: home.profile.name,
+  bio: home.profile.bio,
   shortBio: '포트폴리오와 개발 기록',
-  avatar: '/images/profile.jpg',
+  avatar: home.profile.profileImage,
   avatarPosition: 'center 30%',
   themeDefault: 'system' as 'system' | 'light' | 'dark',
-  email: 'fruit9370@naver.com',
+  email,
   navigation: [
     { label: '홈', href: '/', icon: 'home' },
     { label: '프로젝트', href: '/projects', icon: 'code' },
@@ -27,17 +29,13 @@ export const site = {
     { label: '소개', href: '/about', icon: 'file-text' },
     { label: '링크', href: '/links', icon: 'link' },
   ],
-  socialLinks: [
-    { label: 'GitHub', href: 'https://github.com/twg0', icon: 'github' },
-    { label: '이메일', href: 'mailto:fruit9370@naver.com', icon: 'mail' },
-    { label: 'RSS', href: '/rss.xml', icon: 'rss' },
-  ],
+  socialLinks: home.connect.map(({text,href,icon}) => ({label:text,href,icon})),
   homeHero: {
-    greeting: '서재혁',
-    titleEn: 'JAEHYUK SEO',
-    tagline: 'Backend Developer',
-    intro: '함께 고민하고 명확하게 소통하며 꾸준히 개발합니다.',
-    background: '/images/hero-bg-2.svg',
+    greeting: home.profile.name,
+    titleEn: home.hero.titleEn,
+    tagline: home.hero.tagline,
+    intro: home.hero.intro,
+    background: home.hero.background,
     textMode: 'auto' as 'auto' | 'on-dark' | 'on-light',
   },
   pageBackdrops: { archive: '', tags: '', categories: '', links: '' },
@@ -48,11 +46,8 @@ export const site = {
     links: { title: '링크', titleEn: 'Links', description: '프로젝트와 다른 공간에서 작성한 글입니다.' },
     notFound: { title: '페이지를 찾을 수 없습니다', description: '주소를 확인하거나 아래에서 다른 페이지를 찾아보세요.' },
   },
-  currentStatus: {
-    mode: 'building' as 'writing' | 'building' | 'available' | 'offline',
-    text: '포트폴리오와 블로그를 정리하고 있습니다.',
-  },
-  stack: ['Java', 'Spring Boot', 'JPA', 'Python', 'Docker'],
+  currentStatus: { mode: home.hero.mode, text: home.hero.text },
+  stack: home.stack.map(item => item.text),
   categoryMeta: {
     백엔드: { icon: 'code', tone: 'contrast', description: '백엔드 개발 기록' },
     프로젝트: { icon: 'layers', tone: 'steel', description: '프로젝트 회고' },
@@ -68,20 +63,7 @@ export const site = {
   ],
   flipRow: {
     interval: 3000,
-    panels: [
-      { label: 'STACK', items: [
-        { icon: 'code', text: 'Java' },
-        { icon: 'layers', text: 'Spring Boot' },
-        { icon: 'database', text: 'JPA' },
-        { icon: 'cpu', text: 'Python' },
-        { icon: 'rocket', text: 'Docker' },
-      ] },
-      { label: 'CONNECT', items: [
-        { icon: 'github', text: 'GitHub', href: 'https://github.com/twg0' },
-        { icon: 'mail', text: '이메일', href: 'mailto:fruit9370@naver.com' },
-        { icon: 'rss', text: 'RSS 구독', href: '/rss.xml' },
-      ] },
-    ] as FlipPanel[],
+    panels: [{ label: 'STACK', items: home.stack }, { label: 'CONNECT', items: home.connect }] as FlipPanel[],
   },
 } as const;
 

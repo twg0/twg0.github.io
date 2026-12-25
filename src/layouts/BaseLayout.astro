@@ -158,5 +158,6 @@ const analyticsEnabled = /^G-[A-Z0-9]+$/.test(ga4Id ?? '');
     <SiteFooter />
     {/* 검색창을 내비게이션과 나란히 두어 전체 화면을 흐리게 하고 이벤트 전파를 분리한다. */}
     <SearchOverlay />
+    {import.meta.env.DEV && <script is:inline type="module" src="/scripts/page-edit.js"></script>}
   </body>
 </html>
