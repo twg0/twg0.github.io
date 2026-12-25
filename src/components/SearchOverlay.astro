@@ -1,18 +1,5 @@
 ---
-/**
- * 全屏검색模态(液态玻璃):body 直子级,与导航平级。
- * 不放导航里的原因:嵌在胶囊内时,背板的 backdrop-filter 被导航的层叠
- * 上下文困住(模糊只罩导航),且鼠标事件沿 DOM 冒泡必经胶囊(dock 波纹
- * 在模态开着时仍被触发)。
- *
- * 打开:导航검색钮 / 移动面板검색条(都是 [data-search-trigger],事件委托)
- *      / 快捷键 Ctrl+K 或 /(非输入态)。
- * 关闭:Esc / 点背板 / 结果跳转;关闭后焦点还回触发钮。
- *
- * 数据:/search.json(首次打开懒加载,模块级缓存,换页不重取)。
- * 匹配:Fuse.js(threshold 0.15 + ignoreLocation + 全量命中区间);
- * 排名:相关度 × 长度归一 ÷ 命中计数加成 + 三条规则加成。每篇文章一行。
- */
+/** 내비게이션과 같은 단계에 전체 화면 검색창을 배치한다. */
 import Icon from './Icon.astro';
 ---
 
@@ -50,7 +37,7 @@ import Icon from './Icon.astro';
   .search-overlay {
     position: fixed;
     inset: 0;
-    z-index: 200; /* 高于导航(100) */
+    z-index: 200; /* 내비게이션보다 위에 표시 */
     display: flex;
     justify-content: center;
     align-items: flex-start;
@@ -84,7 +71,7 @@ import Icon from './Icon.astro';
     max-height: 72vh;
     border-radius: 20px;
     border: 1px solid color-mix(in oklab, var(--color-border) 70%, transparent);
-    /* 液态玻璃:半透明表面 + 强模糊 + 轻微提饱和 */
+    /* 반투명 배경에 흐림 효과와 채도를 더한다. */
     background: color-mix(in oklab, var(--color-surface) 68%, transparent);
     backdrop-filter: blur(28px) saturate(1.6);
     -webkit-backdrop-filter: blur(28px) saturate(1.6);
@@ -135,7 +122,7 @@ import Icon from './Icon.astro';
     opacity: 0.7;
   }
 
-  /* 去掉 webkit 검색框自带的清除钮,保持视觉干净 */
+  /* WebKit의 기본 지우기 버튼을 숨긴다. */
   .search-input-row input::-webkit-search-cancel-button {
     display: none;
   }
@@ -149,7 +136,7 @@ import Icon from './Icon.astro';
     color: var(--color-muted);
   }
 
-  /* 结果列表与底栏:结果行是客户端渲染的(没有组件作用域属性),走全局选择器 */
+  /* 검색 결과는 브라우저에서 생성하므로 전역 스타일로 지정한다. */
   :global(.search-results) {
     list-style: none;
     flex: 1;
@@ -251,7 +238,7 @@ import Icon from './Icon.astro';
   const SENT_ENDS = new Set(['。', '!', '?', '！', '？', '；', ';', '\n']);
   const SNIPPET_MAX = 80;
 
-  // 模块级缓存:换页(软导航)不重取索引
+  // 화면 전환 시 검색 색인을 다시 받지 않는다.
   let docsPromise: Promise<SearchDoc[]> | null = null;
   let fusePromise: Promise<{ fuse: Fuse<SearchDoc>; docs: SearchDoc[] }> | null = null;
 
@@ -282,7 +269,7 @@ import Icon from './Icon.astro';
     return fusePromise;
   }
 
-  /** 命中计数:某字段被命中的区间数(模糊命中也计入) */
+  /** 유사 검색을 포함한 일치 구간 수 */
   function fieldHits(result: FuseResult<SearchDoc>, key: string): number {
     return (
       result.matches
@@ -291,13 +278,7 @@ import Icon from './Icon.astro';
     );
   }
 
-  /**
-   * F+ 排名:Fuse 相关度之上叠可解释的确定性加成。
-   * - 标题/摘要命中次数线性奖励(封顶 4 次);正文命中次数取对数(防刷屏)
-   * - 正文长度归一:长文不天然占优
-   * - 标题精确包含 / 标签或分类精确等于 / 多字段命中,三条规则加成
-   * 分数越低越好(Fuse 约定),同分时新文章在前。
-   */
+  /** Fuse 관련도에 항목별 가중치를 더해 순위를 정한다. */
   function rank(results: FuseResult<SearchDoc>[], query: string): FuseResult<SearchDoc>[] {
     const q = query.toLowerCase();
     return results
@@ -319,7 +300,7 @@ import Icon from './Icon.astro';
       .map((x) => x.r);
   }
 
-  /** 含 [from,to) 命中的整句区间;句子超过 80 字才以命中点为中心截断 */
+  /** 일치 구간을 포함한 문장을 찾고 80자 이상이면 줄인다. */
   function sentenceRange(text: string, from: number, to: number): [number, number] {
     let s = 0;
     for (let i = from - 1; i >= 0; i--) {
@@ -352,7 +333,7 @@ import Icon from './Icon.astro';
 
   type Ranges = readonly (readonly [number, number])[];
 
-  /** 片段:优先正文中含首个命中的整句,其次摘要命中句,最后摘要首句 */
+  /** 본문 일치 문장, 요약 일치 문장, 요약 순으로 발췌한다. */
   function pickSnippet(result: FuseResult<SearchDoc>): { text: string; ranges: [number, number][] } {
     const fromField = (key: 'body' | 'description') => {
       const text = result.item[key];
@@ -378,7 +359,7 @@ import Icon from './Icon.astro';
     );
   }
 
-  /** 纯 DOM 拼接高亮:文本全部走 textContent,不接 HTML 字符串 */
+  /** 문자열을 textContent로 넣고 일치 부분만 강조한다. */
   function appendHighlighted(el: HTMLElement, text: string, ranges: [number, number][]) {
     let pos = 0;
     for (const [s, e] of [...ranges].sort((a, b) => a[0] - b[0])) {
@@ -443,7 +424,7 @@ import Icon from './Icon.astro';
   async function runSearch(ctx: SearchContext) {
     const query = ctx.input.value.trim();
     const { fuse, docs } = await ensureEngine();
-    // 等待索引期间用户又改了输入,放弃这次渲染
+    // 색인을 기다리는 동안 입력이 바뀌면 이전 결과를 버린다.
     if (query !== ctx.input.value.trim()) return;
 
     if (!query) {
@@ -482,10 +463,10 @@ import Icon from './Icon.astro';
   function openCurrent(ctx: SearchContext) {
     const items = ctx.list.querySelectorAll<HTMLAnchorElement>('.sr-item');
     const target = items[ctx.active] ?? items[0];
-    target?.click(); // 走 <a> 原生点击,由 ClientRouter 接管软导航
+    target?.click(); // 기본 링크 동작을 통해 ClientRouter로 이동한다.
   }
 
-  // ---- 模态开关:打开时锁滚动 + 置 data-search-open(导航 dock 据此停摆) ----
+  // 검색창이 열리면 스크롤을 잠그고 상태를 표시한다.
 
   function getOverlay() {
     return document.querySelector<HTMLElement>('[data-search-overlay]');
@@ -498,7 +479,7 @@ import Icon from './Icon.astro';
     delete document.documentElement.dataset.searchOpen;
     document.body.style.overflow = '';
     setTimeout(() => (overlay.hidden = true), 220);
-    // 焦点还回触发钮(如果有)
+    // 검색을 연 버튼으로 초점을 되돌린다.
     document.querySelector<HTMLElement>('[data-search-trigger]')?.focus();
   }
 
@@ -513,7 +494,7 @@ import Icon from './Icon.astro';
     if (!root) return;
     const ctx = ctxOf(root);
     ctx.input.focus();
-    await ensureEngine(); // 预热索引,随后 input 事件或初次渲染接管
+    await ensureEngine(); // 색인을 미리 읽은 후 입력 또는 초기 렌더링을 처리한다.
     if (!ctx.input.value.trim()) runSearch(ctx);
   }
 
@@ -561,7 +542,7 @@ import Icon from './Icon.astro';
     if (searchGlobalBound) return;
     searchGlobalBound = true;
 
-    // 触发:导航검색钮 / 移动面板검색条(委托,换页后自动生效)
+    // 이벤트 위임으로 데스크톱과 모바일 검색 버튼을 연결한다.
     document.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('[data-search-trigger]')) {
@@ -569,7 +550,7 @@ import Icon from './Icon.astro';
         openPanel();
         return;
       }
-      // 点在模态之外的任意处(含背板)关闭
+      // 배경을 포함해 창 바깥을 누르면 닫는다.
       if (!t.closest('.search-modal')) closePanel();
     });
 
@@ -578,7 +559,7 @@ import Icon from './Icon.astro';
         closePanel();
         return;
       }
-      // 全局唤起:Ctrl/Cmd+K,或非输入态下的 /
+      // Ctrl 또는 Cmd와 K를 함께 누르거나 입력 중이 아닐 때 /로 연다.
       const typing =
         e.target instanceof HTMLElement &&
         (e.target.tagName === 'INPUT' ||

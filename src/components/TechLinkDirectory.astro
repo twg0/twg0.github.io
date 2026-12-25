@@ -71,7 +71,7 @@ const groups = linksByGroup();
   .group-marker {
     width: 16px;
     height: 2px;
-    /* 中性组:灰色记号;组色由 [data-tone] 规则覆盖 */
+    /* 기본 표시색은 회색이고 그룹 색으로 덮어쓴다. */
     background: color-mix(in oklab, var(--color-muted) 55%, var(--color-border));
     border-radius: 2px;
   }
@@ -100,9 +100,7 @@ const groups = linksByGroup();
     border-radius: 0;
   }
 
-  /* ── 分组整色:linkGroups[].tone 声明后,组内组件归入该色系 ──
-     容器保持中性(不铺整块色版),色落在标题/记号/图标/精选卡/hover 上,
-     与精选卡片的 accent 处理同一套视觉语言。纪律:彩色分组不超过 3 个 */
+  /* linkGroups의 tone을 그룹 전체에 적용한다. */
   .link-group[data-tone='steel'] {
     --gt: var(--color-steel);
     --gt-soft: var(--color-steel-soft);
@@ -117,7 +115,7 @@ const groups = linksByGroup();
   }
 
   .link-group[data-tone] .group-title {
-    /* 组色直接上字对比度不足(accent 4.16),混入正文色兜底 */
+    /* 본문 색을 섞어 글자 대비를 높인다. */
     color: color-mix(in oklab, var(--gt) 82%, var(--color-text));
   }
   .link-group[data-tone] .group-marker {
@@ -127,7 +125,7 @@ const groups = linksByGroup();
     color: color-mix(in oklab, var(--gt) 82%, var(--color-text));
   }
 
-  /* 行:图标徽章与 hover 归入组色 */
+  /* 아이콘과 마우스 강조에 그룹 색을 쓴다. */
   .link-group[data-tone] :global(.link-icon) {
     background: var(--gt-soft);
     color: var(--gt);
@@ -143,7 +141,7 @@ const groups = linksByGroup();
     border-top-color: color-mix(in oklab, var(--gt) 22%, var(--color-border));
   }
 
-  /* 精选卡:与红色精选卡同套处理,换成组色 */
+  /* 추천 카드에도 그룹 색을 적용한다. */
   .link-group[data-tone] :global(.tech-link-card) {
     background: var(--gt-soft);
   }

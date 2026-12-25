@@ -55,7 +55,7 @@ const { link } = Astro.props;
     height: 34px;
     flex-shrink: 0;
     border-radius: 9px;
-    /* 中性行:灰色徽章;组色行由 .link-group[data-tone] 级联覆盖 */
+    /* 기본 배지는 회색이며 그룹 색을 지정할 수 있다. */
     background: color-mix(in oklab, var(--color-muted) 10%, transparent);
     color: var(--color-muted);
     transition: transform 0.2s ease;
@@ -86,7 +86,7 @@ const { link } = Astro.props;
     font-size: var(--text-sm);
     font-weight: var(--weight-label);
     letter-spacing: 0.04em;
-    /* 浸染底上对比度兜底,与 TechLinkCard 同规则 */
+    /* 링크 카드와 같은 방식으로 대비를 확보한다. */
     color: color-mix(in oklab, var(--color-contrast) 75%, var(--color-text));
     background: var(--color-contrast-soft);
     padding: 1px 7px;

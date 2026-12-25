@@ -70,8 +70,8 @@ const metaOf = (name: string) => site.categoryMeta[name] ?? fallback;
     color: var(--color-text);
   }
 
-  /* 环绕描边:贴边框路径画一圈,hover 从左上角顺时针长出(先快后慢),离开反向收回(先慢后快)。 */
-  /* 描边色跟随分类色调(默认褐红;青绿/钢蓝同上)。路径由 card-trace.ts 从顶部中心生成,使用 pathLength=100 归一化动画 */
+  /* 포인터를 올리면 테두리를 시계 방향으로 그리고 벗어나면 거꾸로 지운다. */
+  /* 분류 색을 따라 경로를 그리며 길이는 100으로 정규화한다. */
   .card-trace {
     position: absolute;
     inset: -1px;
@@ -112,7 +112,7 @@ const metaOf = (name: string) => site.categoryMeta[name] ?? fallback;
     --ct: var(--color-steel);
   }
 
-  /* 入场交错浮现:JS+动效允许时先隐藏，转场结束后由 .ready 触发 */
+  /* 전환이 끝나면 순차적으로 표시한다. */
   :global(html[data-typewriter='on']) .category-card {
     opacity: 0;
   }
@@ -146,7 +146,7 @@ const metaOf = (name: string) => site.categoryMeta[name] ?? fallback;
     border-radius: 9px;
   }
 
-  /* 三色池:褐红(accent)/ 青绿(contrast)/ 钢蓝(steel),由 categoryMeta 固定分配 */
+  /* categoryMeta에서 강조색, 청록색, 강철색을 지정한다. */
   .card-icon.tone-contrast {
     background: var(--color-contrast-soft);
     color: var(--color-contrast);
@@ -193,8 +193,7 @@ const metaOf = (name: string) => site.categoryMeta[name] ?? fallback;
 <script>
   import '../scripts/card-trace';
 
-  /* 入场门控:astro:page-load 在转场动画开始时就触发(updateCallbackDone),
-     转场快照会盖住新页面的入场动画;延迟 420ms(转场时长上限)再加 .ready */
+  /* 전환 화면에 가려지지 않도록 최대 전환 시간인 420ms 후에 시작한다. */
   function initCategoryIndex() {
     window.setTimeout(() => {
       document

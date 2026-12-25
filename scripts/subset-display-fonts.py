@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-展示字体子集化:白鸽天行体(首页 hero)、我欲见你何惧春秋(章节页大字)。
+홈과 목록 페이지의 제목용 글꼴에서 필요한 문자만 추출한다.
 
-两款都是单字重艺术体,全量 7000+ 字形;但使用面只有标题级文案,
-按"站点实际用字"子集化到几百字,woff2 后每款约几百 KB。
+두 글꼴 모두 한 가지 굵기로 7천 자 이상을 제공하지만 제목에만 쓰이므로
+실제로 쓰는 수백 자만 WOFF2로 압축하면 글꼴마다 수백 KB면 충분하다.
 
-字符集来源(动态收集,改文案后重跑 npm run fonts:display 即可):
-- personal/ 与 showcase 档案的 site.ts、links.ts 全部字符串
-- 全部文章的 frontmatter(标题/描述/分类/标签——标签分类名会登上 stage 大字)
-- ASCII 可打印字符 + 常用中文标点
+문자 수집 대상(문구를 바꾸면 npm run fonts:display를 다시 실행한다):
+- personal/ 및 showcase 프로필의 site.ts와 links.ts에 있는 모든 문자열
+- 모든 글의 메타데이터(제목, 설명, 분류, 태그는 페이지 제목에도 쓰인다)
+- ASCII 인쇄 가능한 문자와 자주 쓰는 중국어 문장 부호
 """
 
 import re
@@ -28,7 +28,7 @@ FONTS = [
     ),
 ]
 
-# 标题中英翻滚的英文层(蔡云汉行书,只承载英文标题,纯拉丁子集即可)
+# 영문 제목용 글꼴에는 라틴 문자만 포함한다.
 FONTS_LATIN = [
     ("fonts-src/caiyunhan-xingshu.ttf", "public/fonts/custom/cyh-en.woff2"),
 ]
@@ -55,7 +55,7 @@ def collect_chars() -> str:
 
 def main() -> None:
     chars = collect_chars()
-    print(f"字符集 {len(chars)} 字")
+    print(f"문자 집합 {len(chars)}자")
     for src, dst, *latin in [*FONTS, *[(*t, True) for t in FONTS_LATIN]]:
         out = ROOT / dst
         out.parent.mkdir(parents=True, exist_ok=True)

@@ -1,10 +1,4 @@
-/**
- * frontmatter 校验:扫当前档案的所有文章,笔误在 CI 阶段就拦住,
- * 不等 dev server 崩或部署后才发现(如 draft: flase 这种字符串)。
- *
- * 校验项:必填字段存在且类型正确;日期可解析;cover 引用的文件存在。
- * 用法:npm run frontmatter:check(档案解析顺序与 use-profile 一致)
- */
+/** 현재 프로필의 모든 글에서 필수 항목, 날짜, 자료형, 표지 경로를 검사해 배포 전에 오류를 찾는다. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
@@ -31,41 +25,41 @@ function checkPost(file) {
   const errors = [];
   const text = fs.readFileSync(file, 'utf8');
   const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!m) return [`${rel}: 缺少 frontmatter 块`];
+  if (!m) return [`${rel}: frontmatter 블록이 없습니다`];
   let fm;
   try {
     fm = parse(m[1]);
   } catch (e) {
-    return [`${rel}: frontmatter YAML 解析失败:${e.message.split('\n')[0]}`];
+    return [`${rel}: frontmatter YAML YAML 구문 오류:${e.message.split('\n')[0]}`];
   }
-  if (!fm || typeof fm !== 'object') return [`${rel}: frontmatter 不是键值对`];
+  if (!fm || typeof fm !== 'object') return [`${rel}: frontmatter 키와 값의 쌍이 아닙니다`];
 
   for (const key of ['title', 'description', 'category']) {
-    if (typeof fm[key] !== 'string' || !fm[key].trim()) errors.push(`${rel}: ${key} 缺失或不是非空字符串`);
+    if (typeof fm[key] !== 'string' || !fm[key].trim()) errors.push(`${rel}: ${key} 값이 없거나 빈 문자열 또는 문자열이 아닌 값입니다`);
   }
   if (!fm.pubDate || Number.isNaN(Date.parse(fm.pubDate instanceof Date ? fm.pubDate.toISOString() : String(fm.pubDate)))) {
-    errors.push(`${rel}: pubDate 不是可解析的日期(收到 ${JSON.stringify(fm.pubDate)})`);
+    errors.push(`${rel}: pubDate 날짜 형식 오류(입력값 ${JSON.stringify(fm.pubDate)})`);
   }
   if (fm.updatedDate !== undefined && Number.isNaN(Date.parse(String(fm.updatedDate)))) {
-    errors.push(`${rel}: updatedDate 不是可解析的日期`);
+    errors.push(`${rel}: updatedDate 날짜 형식 오류`);
   }
   if (fm.draft !== undefined && typeof fm.draft !== 'boolean') {
-    errors.push(`${rel}: draft 必须是布尔值 true/false(收到 ${JSON.stringify(fm.draft)},注意拼写)`);
+    errors.push(`${rel}: draft 논리값 true/false만 허용합니다(입력값 ${JSON.stringify(fm.draft)}, 철자를 확인하세요)`);
   }
   if (fm.featured !== undefined && typeof fm.featured !== 'boolean') {
-    errors.push(`${rel}: featured 必须是布尔值`);
+    errors.push(`${rel}: featured 논리값이 필요합니다`);
   }
   if (fm.tags !== undefined && (!Array.isArray(fm.tags) || fm.tags.some((t) => typeof t !== 'string'))) {
-    errors.push(`${rel}: tags 必须是字符串数组`);
+    errors.push(`${rel}: tags 문자열 배열이 필요합니다`);
   }
   if (fm.cover !== undefined) {
     if (typeof fm.cover !== 'string' || !fm.cover.trim()) {
-      errors.push(`${rel}: cover 必须是路径字符串`);
+      errors.push(`${rel}: cover 경로 문자열이 필요합니다`);
     } else if (!/^https?:\/\//.test(fm.cover)) {
       const abs = fm.cover.startsWith('/')
         ? path.join(profileDir, 'images', fm.cover.replace(/^\/images\//, ''))
         : path.resolve(path.dirname(file), fm.cover);
-      if (!fs.existsSync(abs)) errors.push(`${rel}: cover 文件不存在:${fm.cover}`);
+      if (!fs.existsSync(abs)) errors.push(`${rel}: cover 파일이 없습니다:${fm.cover}`);
     }
   }
   return errors;
@@ -74,8 +68,8 @@ function checkPost(file) {
 const files = fs.existsSync(postsDir) ? [...walk(postsDir)] : [];
 const all = files.flatMap(checkPost);
 if (all.length) {
-  console.error(`frontmatter 校验未通过(${all.length} 处):\n`);
+  console.error(`frontmatter 검사 실패(${all.length}건):\n`);
   for (const e of all) console.error(`  ✗ ${e}`);
   process.exit(1);
 }
-console.log(`frontmatter 校验通过:${files.length} 篇文章(${path.basename(profileDir)})`);
+console.log(`frontmatter 검사 통과: 글 ${files.length}편(${path.basename(profileDir)})`);

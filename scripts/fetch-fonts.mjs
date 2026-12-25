@@ -1,19 +1,11 @@
-/**
- * 字体自托管:抓 Google Fonts css2 → 下载全部 woff2 子集到 public/fonts/,
- * 族名改写为 TL 别名,生成 public/fonts/fonts.css。
- *
- * 为什么别名:本机若装有同名可变字体(NotoSansSC-VF 等),Chrome 的字重匹配
- * 会劫持到本地 Thin 实例,全站中文发虚。别名族名让本地字体永远匹配不上。
- *
- * 用法:npm run fonts(一次性;字体内容不变就不用再跑)
- */
+/** Google Fonts의 CSS와 WOFF2 파일을 내려받아 public/fonts에서 직접 제공한다. */
 import fs from 'node:fs';
 import path from 'node:path';
 
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
-/** alias → [Google family 参数, 输出子目录] */
+/** 별칭별 Google 글꼴 매개변수와 출력 폴더 */
 const FAMILIES = [
   ['TL Display', 'Playfair+Display:ital,wght@0,500;0,600;0,700;1,500', 'tl-display'],
   ['TL UI', 'Inter:wght@400;500;600', 'tl-ui'],
@@ -31,7 +23,7 @@ const fetchText = async (url) => {
   return res.text();
 };
 
-/** 解析 css2 响应为 @font-face 块列表(拉丁子集带命名注释,CJK 大量块无注释,用序号兜底) */
+/** CSS에서 글꼴 선언을 추출한다. 이름이 없는 문자 범위에는 순번을 쓴다. */
 function parseFaces(css) {
   const faces = [];
   const re = /(?:\/\* \[?([\w-]+)]? \*\/\s*)?@font-face \{([^}]+)}/g;
@@ -55,7 +47,7 @@ function parseFaces(css) {
 async function main() {
   const jobs = []; // { url, file }
   const cssOut = [
-    '/* 自托管字体(scripts/fetch-fonts.mjs 生成,勿手改)——别名族名防本地同名字体劫持 */',
+    '/* scripts/fetch-fonts.mjs가 생성한 자체 호스팅 글꼴. 같은 이름의 로컬 글꼴과 충돌하지 않도록 별칭을 사용한다. 직접 수정하지 않는다. */',
   ];
 
   for (const [alias, familyParam, dir] of FAMILIES) {
@@ -63,7 +55,7 @@ async function main() {
       `https://fonts.googleapis.com/css2?family=${familyParam}&display=swap`,
     );
     const faces = parseFaces(css);
-    if (!faces.length) throw new Error(`没解析到 @font-face: ${familyParam}`);
+    if (!faces.length) throw new Error(`찾을 수 없는 선언 @font-face: ${familyParam}`);
     const targetDir = path.join(OUT, dir);
     fs.mkdirSync(targetDir, { recursive: true });
 
@@ -80,7 +72,7 @@ async function main() {
   unicode-range: ${face.range};
 }`);
     }
-    console.log(`${alias}: ${faces.length} 个子集`);
+    console.log(`${alias}: ${faces.length} 개 문자 범위`);
   }
 
   let done = 0;
@@ -95,13 +87,13 @@ async function main() {
       if (!res.ok) throw new Error(`${res.status} ${job.url}`);
       fs.writeFileSync(job.file, Buffer.from(await res.arrayBuffer()));
       done++;
-      if (done % 50 === 0) console.log(`下载 ${done} 个…`);
+      if (done % 50 === 0) console.log(`다운로드 ${done}개…`);
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
   fs.writeFileSync(path.join(OUT, 'fonts.css'), cssOut.join('\n\n') + '\n');
-  console.log(`完成:${done} 个 woff2 → public/fonts/,fonts.css 已生成`);
+  console.log(`완료: WOFF2 파일 ${done}개를 public/fonts/에 저장하고 fonts.css 생성`);
 }
 
 main().catch((err) => {

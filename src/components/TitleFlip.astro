@@ -1,10 +1,5 @@
 ---
-/**
- * 标题中英翻滚:中文层与英文层(蔡云汉行书)在同一格内每 5s 上下滚换,
- * 节奏比简介翻牌(FlipRow)慢。英文层字号按"油墨高度"运行时实测校准,
- * 与中文层视觉等高(两款艺术体字身比例不同,固定比例不可靠)。
- * 减少动态偏好 / 无 en:静态中文,不翻。
- */
+/** 기본 제목과 영어 제목을 같은 위치에서 회전시킨다. */
 interface Props {
   zh: string;
   en?: string;
@@ -29,15 +24,14 @@ const { zh, en } = Astro.props;
 }
 
 <style>
-  /* 滚筒式翻滚:层绕水平轴原地滚入滚出(rotateX + 透视),
-     不做整行位移——占用空间就是标题自身一格 */
+  /* 가로축을 중심으로 원근감을 주며 회전한다. */
   .title-flip {
     display: inline-grid;
     vertical-align: bottom;
     perspective: 480px;
   }
 
-  /* 两层同格叠放,容器恒取较大者——滚换时宽度/高度不跳 */
+  /* 두 제목 중 큰 쪽의 크기를 유지해 화면이 흔들리지 않게 한다. */
   .tf-layer {
     grid-area: 1 / 1;
     transform-origin: 50% 50%;
@@ -49,14 +43,14 @@ const { zh, en } = Astro.props;
 
   .tf-en {
     font-family: var(--font-flip-en);
-    /* 英文层字距:行书拉丁连笔,不加宽 */
+    /* 영문 필기체의 자간을 늘리지 않는다. */
     letter-spacing: 0;
-    /* 候场:贴在滚筒下缘背后 */
+    /* 아래쪽 뒤편에서 대기한다. */
     transform: rotateX(-88deg);
     opacity: 0;
   }
 
-  /* 向上滚:中文层向上缘滚出视野,英文层自下缘滚入 */
+  /* 기본 제목은 위로 나가고 영어 제목은 아래에서 들어온다. */
   .title-flip.show-en .tf-zh {
     transform: rotateX(88deg);
     opacity: 0;

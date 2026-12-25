@@ -5,7 +5,7 @@ import { site } from '../data/site';
 
 export async function GET(context: APIContext) {
   const posts = await getAllPosts();
-  // link 需带上部署 base(BASE_URL 以 / 结尾),否则子路径部署时 RSS 链接丢前缀
+  // 링크에 배포 기본 경로를 포함한다.
   const base = import.meta.env.BASE_URL;
   return rss({
     title: site.siteName,

@@ -1,7 +1,4 @@
-/**
- * mermaid 图/代码切换:工具排单一图标钮切换 data-view(图标随状态换面),
- * 复制键直接拷贝图源。视图构建期已就绪,切换纯显隐,零重算。
- */
+/** Mermaid 그림과 코드 보기를 전환하고 원문을 복사한다. */
 export function initMermaidFigures(): void {
   document
     .querySelectorAll<HTMLElement>('.mermaid-figure:not([data-mmd-bound])')
@@ -13,7 +10,7 @@ export function initMermaidFigures(): void {
         const toCode = fig.dataset.view !== 'code';
         fig.dataset.view = toCode ? 'code' : 'diagram';
         toggle.setAttribute('aria-pressed', String(toCode));
-        toggle.setAttribute('aria-label', toCode ? '切换到图' : '切换到代码');
+        toggle.setAttribute('aria-label', toCode ? '그림 보기' : '코드 보기');
       });
 
       const copyBtn = fig.querySelector<HTMLButtonElement>('.mmd-copy');
@@ -23,13 +20,13 @@ export function initMermaidFigures(): void {
         try {
           await navigator.clipboard.writeText(src);
           copyBtn.classList.add('copied');
-          copyBtn.setAttribute('aria-label', '已复制');
+          copyBtn.setAttribute('aria-label', '복사 완료');
           window.setTimeout(() => {
             copyBtn.classList.remove('copied');
-            copyBtn.setAttribute('aria-label', '复制图源');
+            copyBtn.setAttribute('aria-label', '그림 원본 복사');
           }, 1200);
         } catch {
-          copyBtn.title = '复制失败,请手动选择';
+          copyBtn.title = '복사 실패. 직접 선택해 주세요';
         }
       });
     });

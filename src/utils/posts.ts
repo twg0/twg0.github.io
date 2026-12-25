@@ -15,17 +15,17 @@ export function formatDate(date: Date): string {
 }
 
 export function readingTime(body: string): number {
-  // 中文按字计,英文按词计,混合估算
-  const cjk = (body.match(/[一-鿿]/g) || []).length;
-  const words = (body.replace(/[一-鿿]/g, ' ').match(/\S+/g) || []).length;
+  // 한자는 글자 단위로, 나머지는 공백으로 나눈 단어 단위로 추정한다.
+  const cjk = (body.match(/[\u4e00-\u9fff]/g) || []).length;
+  const words = (body.replace(/[\u4e00-\u9fff]/g, ' ').match(/\S+/g) || []).length;
   const minutes = Math.ceil(cjk / 400 + words / 200);
   return Math.max(1, minutes);
 }
 
-/** 全站总字数:中文按字、英文按词,用于首页统计 */
+/** 홈에 표시할 전체 글자 수를 같은 기준으로 계산한다. */
 export function countWords(body: string): number {
-  const cjk = (body.match(/[一-鿿]/g) || []).length;
-  const words = (body.replace(/[一-鿿]/g, ' ').match(/\S+/g) || []).length;
+  const cjk = (body.match(/[\u4e00-\u9fff]/g) || []).length;
+  const words = (body.replace(/[\u4e00-\u9fff]/g, ' ').match(/\S+/g) || []).length;
   return cjk + words;
 }
 

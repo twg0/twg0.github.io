@@ -1,13 +1,4 @@
-/**
- * 正文表格包裹:<table> → div.table-wrap > div.table-frame > div.table-scroll > table
- *
- * 圆角外框、横向滚动、滚动边缘阴影不能同时挂在 table 上(table 要保持 display:table
- * 才能铺满列宽、让列宽按内容分配),所以拆成三层:
- * - table-wrap:外边距与表号(prose.css 的 TABLE 01 计数器);
- * - table-frame:圆角、外框、左右边缘阴影;
- * - table-scroll:横向滚动容器(scripts/table-scroll.ts 据此写 data-scroll)。
- * 已包裹过的表格不重复包裹(插件幂等)。
- */
+/** 표를 너비, 테두리, 가로 스크롤을 담당하는 세 겹의 요소로 감싼다. */
 function isElement(node, name) {
   return node && node.type === 'element' && node.tagName === name;
 }

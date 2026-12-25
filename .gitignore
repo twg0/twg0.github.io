@@ -19,33 +19,33 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 
-# 档案指向(由 scripts/use-profile.mjs 维护)
+# use-profile.mjs가 관리하는 프로필 연결
 src/profiles/active
-# 图片是指向当前档案 images/ 的联接
+# 현재 프로필의 images 폴더로 연결
 public/images
-# 个人站构建产物
+# 개인 사이트 빌드 결과
 dist-personal/
 
-# 个人档案
+# 개인 프로필
 /personal/
 
-# 本地 VS Code 写作工具
+# 로컬 VS Code 글쓰기 도구
 editor/
 
 # docs
 docs/specs/
-# 临时验证脚本与截图(本地)
+# 로컬 검증 스크립트와 화면 캡처
 .tmp-*
 
-# 图片优化清单(scripts/optimize-images.mjs 每次构建前重新生成)
+# 빌드 전에 다시 만드는 이미지 최적화 목록
 src/generated/
 
-# 字体源文件:安装器与压缩包不进库(TTF 保留,供 fonts:display 重新子集化)
+# 설치 파일과 압축 파일은 제외하고 글꼴 추출에 필요한 TTF는 유지
 fonts-src/**/*.exe
 fonts-src/**/*.zip
 fonts-src/**/*.rar
 
-# 本地研究、调试与 agent 工作区
+# 로컬 조사 및 디버깅 작업 폴더
 .agentgfm-work/
 .claude/
 table-lab/

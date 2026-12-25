@@ -1,4 +1,4 @@
-/* 自托管字体(scripts/fetch-fonts.mjs 生成,勿手改)——别名族名防本地同名字体劫持 */
+/* scripts/fetch-fonts.mjs가 생성한 자체 호스팅 글꼴. 같은 이름의 로컬 글꼴과 충돌하지 않도록 별칭을 사용한다. 직접 수정하지 않는다. */
 
 /* TL Display 500 italic [cyrillic] */
 @font-face {

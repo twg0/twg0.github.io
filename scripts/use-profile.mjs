@@ -1,17 +1,9 @@
-/**
- * 档案切换:把 src/profiles/active 与 public/images 指向当前档案目录。
- *
- * - 不设环境变量:默认内置的 profiles/showcase(示例内容,展示站)
- * - 设置 SITE_PROFILE_DIR(或 .env 里同名变量)指向个人档案目录:整站换成个人内容
- *
- * 通过 npm 的 predev/prebuild 钩子自动执行,正常使用无需手动运行。
- * Windows 用 junction(免管理员),其他平台 Node 会自动退化为目录 symlink。
- */
+/** 활성 프로필과 공개 이미지 폴더를 현재 프로필에 연결한다. */
 import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-// 解析顺序:SITE_PROFILE_DIR 环境变量 > ./personal/(gitignore 的私有档案,约定位置)> 内置 showcase
+// 환경 변수, 개인 폴더, 기본 프로필 순으로 찾는다.
 const conventional = path.join(root, 'personal');
 const repositoryProfile = path.join(root, 'src/profiles/personal');
 const profileDir = process.env.SITE_PROFILE_DIR
@@ -22,18 +14,18 @@ const profileDir = process.env.SITE_PROFILE_DIR
     ? conventional
     : path.join(root, 'src/profiles/showcase');
 
-// 档案完整性校验:缺件直接报错并给出指引
+// 필수 파일 누락 시 해결 방법을 안내한다.
 for (const required of ['site.ts', 'links.ts', 'posts']) {
   if (!fs.existsSync(path.join(profileDir, required))) {
-    console.error(`[profile] 档案目录缺少 ${required}: ${profileDir}`);
-    console.error('[profile] 可用脚手架生成骨架: node scripts/new-profile.mjs <目标目录>');
+    console.error(`[profile] 프로필 폴더에 필요한 항목이 없습니다 ${required}: ${profileDir}`);
+    console.error('[profile] 다음 명령으로 프로필을 만드세요: node scripts/new-profile.mjs <대상 폴더>');
     process.exit(1);
   }
 }
 
 const sleep = (ms) => Atomics.wait(new Int32Array(1), 0, 0, ms);
 
-/** 读回校验:链接存在且指向 target */
+/** 연결 대상 검증 */
 function linkPointsTo(target, linkPath) {
   try {
     return path.resolve(path.dirname(linkPath), fs.readlinkSync(linkPath)) === target;
@@ -42,11 +34,7 @@ function linkPointsTo(target, linkPath) {
   }
 }
 
-/**
- * 建立目录指向;已是正确指向则跳过;linkPath 是真实目录则报错保护。返回是否发生了重指向。
- * 加固:unlink+symlink 不是原子的,并发跑两个 use-profile(终端 + 扩展同时起 dev)
- * 可能互相拆掉对方的链接留下残骸——失败时先读回(也许对方已经建好了),再重试一次。
- */
+/** 올바른 연결은 재사용하고 실제 폴더는 보호한다. 연결 변경 여부를 반환한다. */
 function linkDir(target, linkPath) {
   if (linkPointsTo(target, linkPath)) return false;
   const st = fs.lstatSync(linkPath, { throwIfNoEntry: false });
@@ -54,7 +42,7 @@ function linkDir(target, linkPath) {
     if (st.isSymbolicLink()) {
       fs.unlinkSync(linkPath);
     } else {
-      console.error(`[profile] ${linkPath} 是真实目录且被占用,请先手动移除`);
+      console.error(`[profile] ${linkPath} 실제 폴더가 이미 있습니다. 먼저 내용을 확인한 뒤 직접 옮겨 주세요`);
       process.exit(1);
     }
   }
@@ -63,19 +51,19 @@ function linkDir(target, linkPath) {
       fs.symlinkSync(target, linkPath, 'junction');
       break;
     } catch (e) {
-      if (linkPointsTo(target, linkPath)) return false; // 并发对家已建好,结果正确即可
+      if (linkPointsTo(target, linkPath)) return false; // 다른 프로세스가 만든 연결도 대상이 맞으면 사용한다.
       if (attempt >= 2) throw e;
       sleep(150);
     }
   }
   if (!linkPointsTo(target, linkPath)) {
-    console.error(`[profile] ${linkPath} 创建后读回校验失败,请手动检查该路径`);
+    console.error(`[profile] ${linkPath} 연결 확인 실패. 경로를 직접 확인하세요`);
     process.exit(1);
   }
   return true;
 }
 
-/** 图片是可选的:档案没有 images/ 时指到空目录 */
+/** 이미지가 없으면 빈 폴더에 연결한다. */
 const imagesDir = fs.existsSync(path.join(profileDir, 'images'))
   ? path.join(profileDir, 'images')
   : path.join(root, 'node_modules', '.profile-empty-images');
@@ -85,17 +73,15 @@ const relinkedActive = linkDir(profileDir, path.join(root, 'src/profiles/active'
 const relinkedImages = linkDir(imagesDir, path.join(root, 'public/images'));
 const relinked = relinkedActive || relinkedImages;
 
-// 内容层存储(.astro/data-store.json 等)只增不剪:换档案后旧档案的条目会残留,
-// 其图片 import 在新指向下解析不到文件,ImageNotFound 一拖垮全站。
-// 指向一旦变化就清掉内容缓存,下次 dev/build 冷同步重建(astro 会自动重新生成)。
+// 이전 프로필의 글과 이미지 참조가 남지 않도록 프로필 전환 시 콘텐츠 캐시를 비운다.
 if (relinked) {
   for (const f of ['data-store.json', 'content-assets.mjs', 'content-modules.mjs']) {
     fs.rmSync(path.join(root, '.astro', f), { force: true });
   }
-  console.log('[profile] 档案指向已变化,内容缓存已清理(下次启动冷同步)');
+  console.log('[profile] 프로필이 변경되어 캐시를 비웠습니다(다음 실행 시 전체 동기화)');
 }
 
 const isShowcase = profileDir === path.join(root, 'src/profiles/showcase');
 console.log(
-  `[profile] 当前档案: ${isShowcase ? 'showcase(内置示例)' : profileDir}${!isShowcase && !process.env.SITE_PROFILE_DIR ? '(约定位置 personal/ 自动命中)' : ''}`,
+  `[profile] 현재 프로필: ${isShowcase ? 'showcase(기본 예시)' : profileDir}${!isShowcase && !process.env.SITE_PROFILE_DIR ? '(기본 위치 personal/ 자동 감지)' : ''}`,
 );

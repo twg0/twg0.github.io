@@ -1,17 +1,10 @@
-/**
- * 标题中英翻滚调度(见 TitleFlip.astro):
- * - 每 5s 滚换一次;页面隐藏时暂停,回到前台立刻翻一次再续上节奏;
- * - 英文层字号校准:以中文层的油墨高度(actualBoundingBox)为准,
- *   让行书的拉丁字面与中文艺术体视觉等高;
- * - 减少动态偏好:CSS 已隐藏英文层,脚本直接不启动;
- * - astro:before-swap 时全部清理(组件会随换页重建)。
- */
+/** 기본 제목과 영문 제목의 회전 시점을 제어한다. */
 
 const INTERVAL = 5000;
 
 let canvasCtx: CanvasRenderingContext2D | null = null;
 
-/** 文字油墨高度:上沿到下沿,排除行盒差异 */
+/** 줄 상자를 제외한 실제 글자의 높이 */
 function inkHeight(font: string, text: string): number {
   canvasCtx ??= document.createElement('canvas').getContext('2d')!;
   canvasCtx.font = font;
@@ -26,7 +19,7 @@ async function calibrate(flip: HTMLElement) {
   try {
     await document.fonts.ready;
   } catch {
-    /* 字体就绪失败也能跑,只是按未校准比例 */
+    /* 글꼴이 준비되지 않아도 기본 비율로 진행한다. */
   }
   const zhCs = getComputedStyle(zh);
   const enCs = getComputedStyle(en);
@@ -54,7 +47,7 @@ export function initTitleFlip() {
       const stop = () => window.clearInterval(timer);
       const onVisible = () => {
         if (document.visibilityState === 'visible') {
-          tick(); // 回到前台立刻翻一次
+          tick(); // 화면으로 돌아오면 바로 전환한다.
           start();
         } else {
           stop();
@@ -73,7 +66,7 @@ export function initTitleFlip() {
     });
 }
 
-// 模块顶层:astro:page-load 在每次软导航后触发
+// 페이지를 이동할 때마다 초기화한다.
 if (typeof document !== 'undefined') {
   document.addEventListener('astro:page-load', initTitleFlip);
 }

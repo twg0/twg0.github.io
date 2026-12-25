@@ -4,7 +4,7 @@ import ThemeToggle from './ThemeToggle.astro';
 import { site } from '../data/site';
 import { u } from '../utils/url';
 
-// Astro.url.pathname 含部署 base,先剥掉再与裸导航路径比较
+// 현재 경로에서 배포 기본 경로를 제거한 뒤 비교한다.
 const basePrefix = import.meta.env.BASE_URL.replace(/\/+$/, '');
 const pathname = (Astro.url.pathname.replace(/\/+$/, '') || '/').slice(basePrefix.length) || '/';
 
@@ -16,8 +16,7 @@ function isActive(href: string) {
 
 <header class="site-header" transition:persist="site-header">
   <nav class="nav-pill" aria-label="주 메뉴" data-dock-zone>
-    {/* 液体皮肤:整条下轮廓(含圆头)是一条以鼠标为中心的光滑包络，
-        单路径单描边，鼓包自然流入圆头，无接缝无截断面 */}
+    {/* 양 끝과 하단을 하나의 곡선으로 이어 경계가 끊기지 않게 한다. */}
     <svg class="pill-skin" aria-hidden="true">
       <path data-pill-path d="" />
     </svg>
@@ -26,7 +25,7 @@ function isActive(href: string) {
       <span class="mark-text">{site.siteName}</span>
     </a>
 
-    {/* 方案 A:图标 Dock 导航，悬停 tooltip + 距离感应放大 */}
+    {/* 거리에 따라 확대되는 아이콘과 도움말 */}
     <div class="dock-nav">
       {
         site.navigation.map((item) => (
@@ -47,10 +46,8 @@ function isActive(href: string) {
     </div>
 
     <div class="nav-actions">
-      {/* 功能区小 Dock:图标圆钮，鼠标靠近按距离放大。
-          RSS 不占导航位(页脚与 links 页保留入口),검색占据首位 */}
-      {/* 검색触发器:本体只是按钮,模态在 body 级(SearchOverlay,见 BaseLayout)。
-          原生写在 Header 模板里,直接吃到 .dock-item 的全部样式 */}
+      {/* 검색을 먼저 배치하고 RSS는 하단과 링크 페이지에서 제공한다. */}
+      {/* 검색 버튼은 헤더에 두고 대화상자는 BaseLayout에서 렌더링한다. */}
       <button
         type="button"
         class="dock-item"
@@ -100,7 +97,7 @@ function isActive(href: string) {
   </nav>
 
   <div class="mobile-panel" id="mobile-nav-panel" data-mobile-panel hidden>
-    {/* 移动端검색:整条是模态触发器(全站同一套검색 UI,见 SearchOverlay) */}
+    {/* 모바일 검색창 전체로 검색 대화상자를 연다. */}
     <button
       type="button"
       class="mobile-search-bar"
@@ -127,7 +124,7 @@ function isActive(href: string) {
         ))
       }
     </ul>
-    {/* 功能区全部收进面板底部:主题切换 + 社交链接(含 RSS) */}
+    {/* 패널 하단에 테마 전환과 RSS를 포함한 소셜 링크를 둔다. */}
     <div class="mobile-actions">
       <ThemeToggle />
       {
@@ -167,7 +164,7 @@ function isActive(href: string) {
     pointer-events: auto;
     position: relative;
     display: flex;
-    /* 顶部锚定 + 固定高度:轨道纵向不动，宽度随内容横向伸缩 */
+    /* 상단과 높이를 고정하고 내용에 맞춰 너비만 변경한다. */
     align-items: flex-start;
     gap: 6px;
     height: var(--nav-height);
@@ -181,7 +178,7 @@ function isActive(href: string) {
       border-color 0.35s ease;
   }
 
-  /* JS 液体皮肤就位后，矩形的背景/边框/阴影交给 SVG 路径 */
+  /* 초기화가 끝나면 배경과 테두리, 그림자를 SVG로 그린다. */
   .nav-pill.has-skin {
     background: none;
     border-color: transparent;
@@ -212,7 +209,7 @@ function isActive(href: string) {
       stroke 0.35s ease;
   }
 
-  /* 内容浮在皮肤之上 */
+  /* 배경 위에 내용 배치 */
   .nav-pill > *:not(.pill-skin) {
     position: relative;
     z-index: 1;
@@ -241,7 +238,7 @@ function isActive(href: string) {
     flex-shrink: 0;
   }
 
-  /* 图标 Dock 导航 */
+  /* 아이콘 내비게이션 */
   .dock-nav {
     display: flex;
     align-items: center;
@@ -262,7 +259,7 @@ function isActive(href: string) {
     margin-top: 0;
   }
 
-  /* Dock 圆钮:真尺寸驱动，放大时向下鼓出并推开邻居 */
+  /* 버튼 자체를 확대해 주변 항목을 밀어낸다. */
   .dock-item {
     position: relative;
     display: inline-flex;
@@ -273,7 +270,7 @@ function isActive(href: string) {
     margin-top: 9px;
     border-radius: 50%;
     color: var(--color-muted);
-    /* --grow(0..1) 由 JS 按鼠标距离写入;放大时获得描边环与浮起投影 */
+    /* 포인터 거리에 따라 --grow를 0에서 1 사이로 조절한다. */
     box-shadow:
       0 calc(var(--grow, 0) * 10px) calc(var(--grow, 0) * 24px)
         rgba(20, 25, 20, calc(var(--grow, 0) * 0.2)),
@@ -294,8 +291,8 @@ function isActive(href: string) {
     color: var(--color-accent-text);
   }
 
-  /* 泡泡光影:环境光 + 追踪高光 + 表面色，随放大浮现 */
-  /* (:global 是因为主题切换按钮在子组件里) */
+  /* 확대할 때 표면에 반사광을 표시한다. */
+  /* 하위 테마 버튼에도 적용한다. */
   :global(.dock-bubble) {
     position: absolute;
     inset: 0;
@@ -325,7 +322,7 @@ function isActive(href: string) {
     transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
-  /* 当前页:accent 浅底 + Dock 式底部指示点 */
+  /* 현재 페이지는 강조색 배경과 하단 점으로 표시한다. */
   .dock-item.active {
     color: var(--color-accent-text);
     background: var(--color-accent-soft);
@@ -343,7 +340,7 @@ function isActive(href: string) {
     background: var(--color-accent);
   }
 
-  /* 真实节点让转场遮罩也能复用提示气泡的实时轮廓。 */
+  /* 화면 전환에서도 같은 도움말 윤곽을 사용한다. */
   .nav-pill :global(.dock-tooltip) {
     display: block;
     position: absolute;
@@ -426,7 +423,7 @@ function isActive(href: string) {
       display: none;
     }
 
-    /* 移动端功能区全部收进펼치기面板,顶部只留站点标识与菜单钮 */
+    /* 모바일 상단에는 로고와 메뉴만 남긴다. */
     .nav-actions :global(.theme-toggle) {
       display: none;
     }
@@ -491,7 +488,7 @@ function isActive(href: string) {
       opacity: 0.4;
     }
 
-    /* 面板内검색条:整条是模态触发按钮 */
+    /* 검색창 전체가 버튼이다. */
     .mobile-search-bar {
       display: flex;
       align-items: center;
@@ -606,7 +603,7 @@ function isActive(href: string) {
       }
     });
 
-    // 主题切换:事件委托，兼容 View Transitions
+    // 화면 전환 후에도 동작하도록 이벤트를 위임한다.
     document.addEventListener('click', (e) => {
       const toggle = (e.target as HTMLElement).closest('[data-theme-toggle]');
       if (!toggle) return;
@@ -621,28 +618,22 @@ function isActive(href: string) {
 
   bindHeaderGlobal();
 
-  // Dock 真尺寸放大 + 液体皮肤:
-  // 按钮由 JS 驱动宽高等比放大，邻居被真实推开;
-  // 胶囊皮肤是 SVG 路径，下边缘在鼠标位置局部下垂，把鼓出的按钮裹住。
-  // --grow 同时驱动泡泡光影与投影，--mx/--my 让高光跟随鼠标。
+  // 아이콘의 실제 크기와 SVG 배경을 함께 조절한다.
 
   function initDock() {
     document.querySelectorAll<HTMLElement>('[data-dock-zone]').forEach((zone) => {
-      // 真正保留同一个导航节点，动画和监听只初始化一次。
+      // 유지된 탐색 요소의 이벤트는 한 번만 등록한다.
       if (zone.dataset.bound) return;
       zone.dataset.bound = '1';
       const items = [...zone.querySelectorAll<HTMLElement>('[data-dock-item]')];
       if (items.length === 0) return;
 
-      const RADIUS = 100; // 影响半径:目标 + 两侧邻居，余弦钟形衰减
-      const MAX_GROW = 19; // 最大增量 38→57(1.5x),鼓包恰好裹住珠子
+      const RADIUS = 100; // 양옆 두 항목까지 코사인 곡선으로 감쇠한다.
+      const MAX_GROW = 19; // 38에서 최대 57까지 확대한다.
       const bases = new Map(items.map((el) => [el, el.offsetWidth || 38]));
       const motion = window.matchMedia('(min-width: 769px) and (prefers-reduced-motion: no-preference)');
 
-      // ---- 液体皮肤:连续曲线 ----
-      // 整条下轮廓(含两个圆头)由一条以鼠标为中心的光滑包络一次生成:
-      // y(x) = 56 + depth · 余弦衰减(x - cx),圆头按所在位置的包络值
-      // 整体下沉。单路径、单填充、单描边，无钳制、无接缝、无截断面。
+      // 포인터를 중심으로 양 끝과 하단을 연속 곡선으로 그린다.
       const path = zone.querySelector<SVGPathElement>('[data-pill-path]');
       const PILL_H = 56;
       const CORNER = 28;
@@ -654,7 +645,7 @@ function isActive(href: string) {
       let pointerInDock = false;
 
       function buildSkin(W: number, cx: number, depth: number) {
-        const w = 78 + depth * 1.4; // 波形半径:随深度略增，包住两侧邻居
+        const w = 78 + depth * 1.4; // 깊이에 따라 주변 항목까지 폭을 늘린다.
         const yb = PILL_H;
         const falloff = (x: number) => {
           const d = Math.abs(x - cx);
@@ -667,16 +658,16 @@ function isActive(href: string) {
           `L ${W - CORNER} 0`,
           `Q ${W} 0 ${W} ${CORNER}`,
         ];
-        // 右圆头:按包络值整体下沉
+        // 오른쪽 끝을 곡선에 맞춰 내린다.
         const yr = yAt(W - CORNER);
         parts.push(`L ${W} ${yr - CORNER}`);
         parts.push(`Q ${W} ${yr} ${W - CORNER} ${yr}`);
-        // 下边缘:从右向左采样包络曲线
+        // 오른쪽부터 왼쪽으로 하단 곡선을 계산한다.
         const step = 6;
         for (let x = W - CORNER - step; x > CORNER; x -= step) {
           parts.push(`L ${x.toFixed(1)} ${yAt(x).toFixed(1)}`);
         }
-        // 左圆头:同样下沉
+        // 왼쪽 끝도 같은 방식으로 내린다.
         const yl = yAt(CORNER);
         parts.push(`L ${CORNER} ${yl.toFixed(1)}`);
         parts.push(`Q 0 ${yl.toFixed(1)} 0 ${yl - CORNER}`);
@@ -715,7 +706,7 @@ function isActive(href: string) {
       }
       resetDock();
       motion.addEventListener('change', resetDock);
-      // 节点已持久化；尺寸监听也要跨导航保留。
+      // 페이지 전환 후에도 크기 감시를 유지한다.
       window.addEventListener('resize', () => {
         if (motion.matches && targetDepth === 0) {
           path?.setAttribute('d', buildSkin(zone.offsetWidth, zone.offsetWidth / 2, 0));
@@ -723,7 +714,7 @@ function isActive(href: string) {
       });
 
       zone.addEventListener('mousemove', (e) => {
-        // 검색模态开着时 dock 停摆(模态已在 body 级,此为双保险)
+        // 검색 중에는 확대를 중단한다.
         if (!motion.matches || document.documentElement.dataset.searchOpen) return;
         updateAt(e.clientX, e.clientY);
       });
@@ -734,7 +725,7 @@ function isActive(href: string) {
         for (const el of items) {
           const rect = el.getBoundingClientRect();
           const distance = Math.abs(clientX - (rect.left + rect.width / 2));
-          // 余弦钟形:中心 1,半径处平滑归 0,鼓包横截面接近波纹
+          // 중심에서 1이고 반경 끝에서 0이 되는 코사인 곡선
           const grow =
             distance < RADIUS ? (Math.cos((distance / RADIUS) * Math.PI) + 1) / 2 : 0;
           if (grow > maxGrow) maxGrow = grow;
@@ -745,7 +736,7 @@ function isActive(href: string) {
           el.style.setProperty('--mx', `${clientX - rect.left}px`);
           el.style.setProperty('--my', `${clientY - rect.top}px`);
         }
-        // 皮肤鼓包:裹住鼓出的按钮(9px 顶距 + 按钮超出部分 + 8px 内边距)
+        // 위쪽 9px과 아래쪽 8px 여백을 포함해 확대된 버튼을 감싼다.
         const zoneRect = zone.getBoundingClientRect();
         targetCx = clientX - zoneRect.left;
         targetDepth = Math.max(0, maxGrow * MAX_GROW - 1);
@@ -757,7 +748,7 @@ function isActive(href: string) {
           const rect = el.getBoundingClientRect();
           return clientX >= rect.left && clientX < rect.right && clientY >= rect.top && clientY < rect.bottom;
         };
-        // 放大的按钮会伸出固定高度的胶囊，也属于真实可交互区域。
+        // 배경 밖으로 나온 버튼도 클릭할 수 있다.
         return contains(zone) || items.some(contains);
       }
 
@@ -773,17 +764,16 @@ function isActive(href: string) {
       }
 
       zone.addEventListener('mouseleave', (e) => {
-        // 转场捕获/节点搬移可能把命中临时交给 HTML，即使鼠标根本没移动。
-        // 仅据真实位置收回动效；不重放放大动画，也不改变原生点击判定。
+        // 화면 전환으로 포인터 대상이 일시적으로 바뀔 수 있어 실제 위치로만 축소를 판단한다.
         if (!containsPointer(e.clientX, e.clientY)) releaseDock();
       });
       document.addEventListener('mousemove', (e) => {
-        // 临时 mouseleave 被忽略后，鼠标若真的移出，仍要立即收回。
+        // 포인터가 실제로 벗어나면 즉시 축소한다.
         if (pointerInDock && !containsPointer(e.clientX, e.clientY)) releaseDock();
       });
     });
   }
-  // 保留导航节点后，换页只同步当前页语义，不重建或重放 Dock。
+  // 화면 전환 시 현재 페이지 표시만 갱신한다.
   document.addEventListener('astro:after-swap', () => {
     syncNavState();
     initHeader();

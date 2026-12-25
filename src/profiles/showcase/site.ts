@@ -10,17 +10,17 @@ export interface FlipPanel {
 }
 
 export const site = {
-  siteName: '拾光集',
-  /** 站点完整 URL(影响 RSS/canonical);部署时可用 SITE_URL 环境变量覆盖 */
+  siteName: '빛을 모은 기록',
+  /** RSS와 대표 주소에 사용할 사이트 전체 주소 */
   siteUrl: 'https://blog.example.com',
   siteNameEn: 'SHIGUANG',
-  author: '拾光捡金',
-  bio: '逐梦的年华，于斑驳树影中，窥见细数的曾经',
-  shortBio: '写代码，写文字，记录把问题想清楚的过程。',
+  author: '빛을 모으는 사람',
+  bio: '꿈을 좇던 시절, 나뭇잎 사이로 비친 빛 속에서 지난 순간을 하나씩 헤아립니다',
+  shortBio: '코드를 쓰고 글을 쓰며 문제를 이해해 가는 과정을 기록합니다.',
   avatar: '/images/avatar.svg',
-  /** 头像裁切焦点(object-position),竖向人像建议 'center 30%' */
+  /** 프로필 사진 자르기 기준 위치 */
   avatarPosition: 'center',
-  /** 默认主题:system=跟随系统;light/dark=固定默认(访客手动切换后仍记住其选择) */
+  /** system은 시스템 설정을 따르고 light와 dark는 테마를 고정한다. */
   themeDefault: 'system' as 'system' | 'light' | 'dark',
   email: 'hi@example.com',
   navigation: [
@@ -36,13 +36,13 @@ export const site = {
           { label: 'Template', href: 'https://github.com/iceforYuri/TowardsLight', icon: 'database' }
         ],
   homeHero: {
-    greeting: '拾光集',
+    greeting: '빛을 모은 기록',
     titleEn: 'TowardsLight',
-    tagline: '一名数字守望者的赛博自留地',
+    tagline: '디지털 세상을 지키는 이의 작은 온라인 공간',
     intro:
-      '于拾光中窥见昨日的恍惚，那犹豫与今日一致',
+      '어제의 기억을 더듬으니 그날의 망설임이 오늘과 같습니다',
     background: '/images/hero-bg-2.svg',
-    /** 图上文字模式:auto=按处理后背景亮度自动;on-dark=浅字;on-light=深字(仅影响亮色主题,深色主题一律收暗配浅字) */
+    /** auto는 보정한 배경의 밝기에 따라 글자색을 선택한다. */
     textMode: 'auto' as 'auto' | 'on-dark' | 'on-light',
   },
   pageBackdrops: {
@@ -52,51 +52,51 @@ export const site = {
     links: '',
   },
 
-  /** 各内容页文案:标题 + 描述;详情页标题为插值模板,留在代码里 */
+  /** 페이지별 제목과 설명. 상세 페이지는 개별 템플릿을 쓴다. */
   pages: {
-    archive: { title: '归档', titleEn: 'Archive', description: '写过的所有文章，按年份排列。' },
-    tags: { title: '标签', titleEn: 'Tags', description: '文章按主题打的标签，比分类更细一些。' },
-    categories: { title: '分类', titleEn: 'Categories', description: '文章的大致归属，每个分类是一种长期关心的事。' },
-    links: { title: '链接', titleEn: 'Links', description: '我常用的工具、常去的社区、认可的平台。不是导航站，是个人选择。' },
+    archive: { title: '글 보관함', titleEn: 'Archive', description: '지금까지 쓴 글을 연도별로 모았습니다.' },
+    tags: { title: '태그', titleEn: 'Tags', description: '분류보다 세부적인 주제로 글을 묶었습니다.' },
+    categories: { title: '카테고리', titleEn: 'Categories', description: '오랫동안 관심을 둔 주제별로 글을 모았습니다.' },
+    links: { title: '링크', titleEn: 'Links', description: '자주 쓰는 도구와 즐겨 찾는 커뮤니티, 신뢰하는 플랫폼을 직접 골랐습니다.' },
     notFound: {
-      title: '这一页不存在',
-      description: '链接可能已经过期，或者地址打错了。文章都还在，从下面回去就能找到。',
+      title: '페이지를 찾을 수 없습니다',
+      description: '링크가 만료됐거나 주소가 잘못됐을 수 있습니다. 아래 링크로 돌아가 글을 찾아보세요.',
     },
   },
   currentStatus: {
     mode: 'building' as 'writing' | 'building' | 'available' | 'offline',
-    text: '正在把这个博客迁到 Astro',
+    text: '블로그 이전 작업 중 · Astro',
   },
   stack: ['Astro', 'TypeScript', 'Node.js', 'SQLite', 'Tailwind-free CSS'],
-  /** 分类视觉配置:图标 + 双色池色调 + 描述;未配置的分类用 folder + accent 兜底 */
+  /** 분류별 아이콘, 색과 설명. 설정이 없으면 기본값을 사용한다. */
   categoryMeta: {
-    前端: {
+    프론트엔드: {
       icon: 'code',
       tone: 'contrast',
-      description: '浏览器里发生的事:渲染、性能、框架与交互细节',
+      description: '브라우저 렌더링, 성능, 프레임워크와 상호작용',
     },
-    工具: {
+    도구: {
       icon: 'wrench',
       tone: 'contrast',
-      description: '提升日常效率的软件与工作流',
+      description: '일상 업무의 효율을 높이는 소프트웨어와 작업 방식',
     },
-    随笔: {
+    수필: {
       icon: 'pen-line',
       tone: 'accent',
-      description: '技术之外，或技术与生活交界处的想法',
+      description: '기술 밖의 이야기와 기술이 일상과 만나는 순간에 대한 생각',
     },
-    折腾记录: {
+    '시행착오 기록': {
       icon: 'rocket',
       tone: 'accent',
-      description: '从零到一把某个东西跑起来的过程',
+      description: '처음부터 무언가를 만들어 실행하기까지의 과정',
     },
-    博客搭建: {
+    '블로그 구축': {
       icon: 'layers',
       tone: 'steel',
-      description: '关于这个博客本身:内容模型、配置与主题系统',
+      description: '이 블로그의 콘텐츠 구조, 설정과 테마',
     },
   } as Record<string, { icon: string; tone: 'accent' | 'contrast' | 'steel'; description: string }>,
-  /** 首页介绍区底部的翻牌栏:两套内容定时滚换 */
+  /** 홈 소개 아래 두 패널을 주기적으로 전환한다. */
   flipRow: {
     interval: 3000,
     panels: [
@@ -115,8 +115,8 @@ export const site = {
         items: [
           { icon: 'github', text: 'github.com/chenshiguang', href: 'https://github.com' },
           { icon: 'mail', text: 'hi@example.com', href: 'mailto:hi@example.com' },
-          { icon: 'map-pin', text: '杭州' },
-          { icon: 'rss', text: 'RSS 订阅', href: '/rss.xml' },
+          { icon: 'map-pin', text: '항저우' },
+          { icon: 'rss', text: 'RSS 구독', href: '/rss.xml' },
         ],
       },
     ] as FlipPanel[],

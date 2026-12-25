@@ -7,7 +7,7 @@ interface Props {
   post: Post;
   showUpdated?: boolean;
   showDescription?: boolean;
-  /** 列表形态:archive 为归档页紧凑行,悬停用竖线+辉光替代标题下划线 */
+  /** 보관함 목록에서는 좁은 행과 세로선, 빛 효과를 쓴다. */
   variant?: 'default' | 'archive';
 }
 
@@ -91,7 +91,7 @@ const { title, description, pubDate, updatedDate, category, tags } = post.data;
     font-weight: 700;
     line-height: 1.5;
     color: var(--color-text);
-    /* 超长标题:最多两行，优雅截断 */
+    /* 긴 제목은 두 줄에서 자른다. */
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -100,7 +100,7 @@ const { title, description, pubDate, updatedDate, category, tags } = post.data;
     transition: color 0.2s ease;
   }
 
-  /* 标题链接:文字本身可点，点击范围通过 ::after 拉伸到整行 */
+  /* 가상 요소로 제목 링크의 클릭 범위를 넓힌다. */
   .title-link {
     color: inherit;
     padding-bottom: 2px;
@@ -122,7 +122,7 @@ const { title, description, pubDate, updatedDate, category, tags } = post.data;
     color: var(--color-accent-text);
   }
 
-  /* 悬停横线:贴文字实际宽度,从左向右长出(先快后慢);离开反向收回(先慢后快)。多行标题每行各一条、同时长出 */
+  /* 밑줄을 글자 너비까지 왼쪽부터 그리고 역순으로 지운다. */
   .post-item-link:hover .title-link,
   .title-link:focus-visible {
     background-size: 100% 2px;
@@ -150,7 +150,7 @@ const { title, description, pubDate, updatedDate, category, tags } = post.data;
     font-weight: var(--weight-label);
   }
 
-  /* 分类与标签入口:浮在拉伸链接之上 */
+  /* 분류와 태그를 제목 링크 위에 배치한다. */
   .meta-category,
   .meta-tag {
     position: relative;
@@ -168,7 +168,7 @@ const { title, description, pubDate, updatedDate, category, tags } = post.data;
       background-color 0.2s ease;
   }
 
-  /* 分类:苔绿 + 文件夹 */
+  /* 이끼색 폴더로 분류를 표시한다. */
   .meta-category {
     color: var(--color-contrast);
   }
@@ -178,7 +178,7 @@ const { title, description, pubDate, updatedDate, category, tags } = post.data;
     background: var(--color-contrast-soft);
   }
 
-  /* 标签:褐红 + 小标签图标，不用 # 前缀 */
+  /* 태그 앞에는 기호 대신 아이콘을 쓴다. */
   .meta-tag {
     color: var(--color-accent-text);
   }
@@ -211,9 +211,9 @@ const { title, description, pubDate, updatedDate, category, tags } = post.data;
     transform: translateX(0);
   }
 
-  /* ── 归档变体:竖线脊签 + 辉光扫过,替代标题下划线 ── */
+  /* 보관함에서는 밑줄 대신 세로선과 빛 효과를 쓴다. */
 
-  /* 竖线:行左缘标记,hover 从中点向上下펼치기,离开收回中点 */
+  /* 세로선을 가운데에서 양쪽으로 펼친다. */
   .post-item[data-variant='archive']::before {
     content: '';
     position: absolute;
@@ -234,15 +234,12 @@ const { title, description, pubDate, updatedDate, category, tags } = post.data;
     transition: transform 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
   }
 
-  /* 归档行悬停底色:极淡珊瑚余温 */
+  /* 포인터를 올린 행에 옅은 산호색을 입힌다. */
   .post-item[data-variant='archive'] .post-item-link:hover {
     background: color-mix(in oklab, var(--color-accent-soft) 65%, var(--color-surface-raised));
   }
 
-  /* 辉光只落在标题上:亮白光带经 background-clip:text 贴着字形扫过,
-     标题亮度一闪而过;0.6s 线性匀速,hover 首帧即开始移动;
-     基础态不带过渡,离开时瞬回原位,不会反向再滑一遍;
-     标题底色由 --shine-base 渐变层承担,悬停时同步转为 accent 色 */
+  /* 제목에만 0.6초 동안 빛을 비추고 포인터가 벗어나면 즉시 원래대로 돌린다. */
   .post-item[data-variant='archive'] .title-link {
     --shine-base: var(--color-text);
     color: transparent;
@@ -274,7 +271,7 @@ const { title, description, pubDate, updatedDate, category, tags } = post.data;
     transition: background-position 0.6s linear;
   }
 
-  /* 深色主题:标题本身已接近白色,光带提到全亮以保留可见的一闪 */
+  /* 어두운 테마에서는 빛을 더 밝게 한다. */
   :global(html[data-theme='dark']) .post-item[data-variant='archive'] .title-link {
     background-image:
       linear-gradient(105deg, transparent 42%, #ffffff 50%, transparent 58%),
