@@ -1,18 +1,4 @@
-/**
- * GitHub 风格提示块(Alerts):把带标记的引用块转成带图标、标题和类型配色的提示块。
- *
- * 语法(对齐 GitHub 五型,兼收 Obsidian 两个扩展):
- *   > [!NOTE]           五种类型:note / tip / important / warning / caution(大小写不敏感)
- *   > [!TIP] 自定义标题  标记同行剩余文字作为标题(纯文本,覆盖默认英文标题)
- *   > [!WARNING]-       可折叠,默认收起(原生 details/summary,零客户端 JS)
- *   > [!WARNING]+       可折叠,默认展开
- *
- * 规则:
- * - 只识别引用块第一段的行首标记;没有标记的引用块保持原样;
- * - 未知类型不转换——与 GitHub 的退化行为一致(渲染为普通引用块);
- * - 标记行被剥离后若第一段为空,整段移除,标题之后直接是正文内容;
- * - 转换后标签从 blockquote 换成 div/details,不再走 .prose blockquote 的引用样式。
- */
+/** GitHub 알림 표식이 있는 인용을 유형별 안내 블록으로 바꾼다. */
 
 const LABELS = {
   note: 'NOTE',
@@ -22,7 +8,7 @@ const LABELS = {
   caution: 'CAUTION',
 };
 
-/* 图标路径取自 Lucide(https://lucide.dev, ISC License),与 Icon.astro 同一套视觉 */
+/* 아이콘 경로 출처 Lucide (https://lucide.dev, ISC License) */
 const ICONS = {
   note: [
     ['circle', { cx: '12', cy: '12', r: '10' }],
@@ -62,7 +48,7 @@ const ICONS = {
   chevron: [['path', { d: 'm6 9 6 6 6-6' }]],
 };
 
-/* 标记行:类型 + 可选折叠符 + 可选同行标题,到换行或段尾为止 */
+/* 첫 줄에 유형, 접기 기호, 사용자 제목을 차례로 지정할 수 있다. */
 const MARKER = /^\[!(note|tip|important|warning|caution)\]([+-])?[ \t]*([^\n]*?)[ \t]*(\n|$)/i;
 
 function isElement(node, name) {
@@ -94,7 +80,7 @@ function svg(parts, className) {
   };
 }
 
-/** 命中标记的引用块转换为提示块;不命中返回 null */
+/** 대상 인용이 아니면 null을 반환한다. */
 function transformQuote(quote) {
   const first = quote.children.find((child) => !isWhitespaceText(child));
   if (!isElement(first, 'p')) return null;
@@ -107,7 +93,7 @@ function transformQuote(quote) {
   const fold = match[2] ?? null;
   const customTitle = match[3]?.trim();
 
-  // 剥离标记行:先截文本,空文本节点和空段落顺势移除
+  // 첫 줄 표식과 빈 텍스트, 빈 문단을 제거한다.
   firstChild.value = firstChild.value.slice(match[0].length);
   if (!firstChild.value) first.children.shift();
   if (!first.children.length) {
@@ -120,7 +106,7 @@ function transformQuote(quote) {
   ];
 
   if (fold) {
-    // 折叠形态:details + summary,chevron 指示开合方向
+    // 접기에는 details와 summary를 사용한다.
     titleChildren.push(svg(ICONS.chevron, 'alert-chevron'));
     return {
       type: 'element',
@@ -157,7 +143,7 @@ export function rehypeAlerts() {
           const replacement = transformQuote(child);
           if (replacement) {
             node.children[i] = replacement;
-            walk(replacement); // 提示块内部还可能嵌套引用块
+            walk(replacement); // 중첩된 인용도 처리한다.
             continue;
           }
         }

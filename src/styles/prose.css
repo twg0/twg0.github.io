@@ -1,6 +1,4 @@
-/* ============================================
-   文章正文排版:为长时间中文阅读优化
-   ============================================ */
+/* 긴 글을 읽기 위한 본문 서식 */
 
 .prose {
   max-width: var(--prose-max);
@@ -9,12 +7,12 @@
   line-height: 1.85;
   color: var(--color-text);
   font-kerning: normal;
-  /* 行首全角标点挤压、中西文间自动留白;不支持的浏览器忽略 */
+  /* 전각 문장 부호와 동서양 문자 사이의 간격을 보정한다. */
   text-spacing-trim: trim-start;
   text-autospace: normal;
-  /* 宽表在窄屏下的列宽规则用容器查询 */
+  /* 좁은 화면의 표에 컨테이너 쿼리를 적용한다. */
   container-type: inline-size;
-  /* 表号 / 图号:每篇文章从 01 开始 */
+  /* 표와 그림 번호는 글마다 01부터 시작한다. */
   counter-reset: prose-table prose-figure;
 }
 
@@ -35,8 +33,7 @@
   line-height: 1.4;
 }
 
-/* 标题族统一珊瑚系:h1–h4 用亮珊瑚 accent;h5 字号小,用深一号 accent-text 保对比;
-   h6 是等宽标注,保持弱化灰 */
+/* 제목에는 산호색 계열을 쓰고 마지막 단계는 회색으로 표시한다. */
 .prose h1,
 .prose h2,
 .prose h3,
@@ -44,10 +41,9 @@
   color: var(--color-accent);
 }
 
-/* 六级标题分两族:大三级(h1–h3)用展示衬线,是"章节";
-   小三级(h4–h6)用界面体/等宽,是"标注" */
+/* 상위 세 단계는 장과 절, 하위 세 단계는 항목과 주석에 사용한다. */
 
-/* h1 章 */
+/* 장 */
 .prose h1 {
   font-family: var(--font-display);
   font-weight: 700;
@@ -57,7 +53,7 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-/* h2 节:顶部分隔线从强调色起笔、向右渐隐 */
+/* 절 제목 위 구분선은 오른쪽으로 갈수록 흐려진다. */
 .prose h2 {
   font-family: var(--font-display);
   font-weight: 700;
@@ -73,7 +69,7 @@
     top / 100% 1px no-repeat;
 }
 
-/* h3 小节 */
+/* 소절 */
 .prose h3 {
   font-family: var(--font-display);
   font-weight: 600;
@@ -81,7 +77,7 @@
   margin-top: 2em;
 }
 
-/* h4 条目:无衬线 + 强调色竖条 */
+/* 항목 제목과 세로 강조선 */
 .prose h4 {
   font-family: var(--font-ui);
   font-weight: 600;
@@ -91,7 +87,7 @@
   border-left: 3px solid var(--color-accent);
 }
 
-/* h5 小注:无衬线小号 + 强调色文字 */
+/* 작은 주석과 강조색 */
 .prose h5 {
   font-family: var(--font-ui);
   font-weight: 600;
@@ -101,7 +97,7 @@
   margin-top: 1.6em;
 }
 
-/* h6 标注:等宽大写 */
+/* 고정폭 대문자 표기 */
 .prose h6 {
   font-family: var(--font-mono);
   font-weight: 500;
@@ -112,7 +108,7 @@
   margin-top: 1.5em;
 }
 
-/* 正文起手就是标题时去掉多余的上间距 */
+/* 본문 첫 제목 위의 여백을 제거한다. */
 .prose > :is(h1, h2, h3, h4, h5, h6):first-child {
   margin-top: 0;
 }
@@ -166,10 +162,7 @@
   text-align: left;
 }
 
-/* ---- 提示块(GitHub Alerts,rehype-alerts 输出) ----
-   五色语义:note=steel / tip=contrast / important=accent / warning=dedicated / caution=danger;
-   贴在卡面上的色片:不画外框,底色用 color-mix 取 6.5% 淡染,左线用内阴影画(圆角处不被斜切),
-   正文保持默认文字色 */
+/* GitHub 알림 유형마다 색을 달리하고 옅은 바탕과 왼쪽 선을 적용한다. */
 .prose .alert {
   --alert-c: var(--color-steel);
   margin-inline: 0;
@@ -203,7 +196,7 @@
   margin-top: 0.7em;
 }
 
-/* 标题行:类型图标 + 等宽英文小标(自定义标题也落在这行) */
+/* 유형 아이콘과 제목 */
 .prose .alert-title {
   display: flex;
   align-items: center;
@@ -221,7 +214,7 @@
   flex-shrink: 0;
 }
 
-/* 折叠形态:summary 整行可点,chevron 随开合转向 */
+/* 제목 줄 전체를 눌러 접고 펼친다. */
 .prose details.alert {
   padding: 0;
 }
@@ -267,7 +260,7 @@
   margin-block: 2.5em;
 }
 
-/* 行内代码:中性小签(井色底 + 细线环),与正文链接的强调色拉开 */
+/* 인라인 코드는 중립색으로 링크와 구분한다. */
 .prose :not(pre) > code {
   font-family: var(--font-mono);
   font-size: 0.82em;
@@ -279,7 +272,7 @@
   word-break: break-word;
 }
 
-/* 代码块:凹进卡面的"井"(内阴影代替边框);接入 Shiki 双主题 CSS 变量 */
+/* 코드 블록에 내부 그림자와 Shiki 구문 강조를 적용한다. */
 .prose pre {
   padding: 1.1em 1.3em;
   border-radius: var(--radius-block);
@@ -291,18 +284,18 @@
 }
 
 .prose pre.astro-code {
-  /* 两套主题都用井色,不取 Shiki 主题自带底色 */
+  /* 두 테마 모두 자체 배경색을 사용한다. */
   background-color: var(--color-well);
   position: relative;
   padding-top: 2.1em;
 }
 
-/* 右上角语言徽章:data-language 由 Shiki transformer 注入 */
+/* 오른쪽 위에 Shiki의 언어 정보를 표시한다. */
 .prose pre.astro-code::before {
   content: attr(data-language);
   position: absolute;
   top: 0.75em;
-  /* 给复制按钮让位(按钮宽 24px + 右距 0.65em + 间隙) */
+  /* 복사 버튼 공간 확보 */
   right: 3.2em;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -312,7 +305,7 @@
   opacity: 0.65;
 }
 
-/* 复制按钮:右上角,悬停代码块时浮现(触屏常显) */
+/* 포인터를 올리면 복사 버튼이 나타나고 터치 화면에서는 항상 보인다. */
 .prose .code-copy-btn {
   position: absolute;
   top: 0.55em;
@@ -352,9 +345,7 @@
   border-color: var(--color-contrast);
 }
 
-/* ── mermaid 图(构建期渲染,手绘风)──
-   一条工具排收在图右上角:徽章 + 图/代码切换(图标) + 复制;
-   代码视图的 pre 去掉自身边框与徽章,避免卡中卡 */
+/* Mermaid 그림 상단에 언어와 전환 및 복사 버튼을 모은다. */
 .prose .mermaid-figure {
   position: relative;
   margin: 1.6em 0;
@@ -411,13 +402,13 @@
   width: 13px;
   height: 13px;
 }
-/* 切换钮:当前视图决定显示哪个图标(图视图显示「去看代码」,代码视图显示「回去看图」) */
+/* 현재 보기에서 전환할 대상의 아이콘을 표시한다. */
 .prose .mermaid-figure[data-view='diagram'] .mmd-toggle .ic-img,
 .prose .mermaid-figure[data-view='code'] .mmd-toggle .ic-code {
   opacity: 0;
   transform: rotate(-40deg) scale(0.6);
 }
-/* 复制钮:check 只在 copied 时出现 */
+/* 복사가 끝났을 때만 확인 표시를 보여 준다. */
 .prose .mmd-copy .ic-check {
   opacity: 0;
   transform: scale(0.6);
@@ -436,7 +427,7 @@
 }
 
 .prose .mermaid-canvas {
-  padding: 2.6em 1.3em 1.2em; /* 顶部让出工具排 */
+  padding: 2.6em 1.3em 1.2em; /* 도구 모음 공간 확보 */
   display: flex;
   justify-content: center;
   overflow-x: auto;
@@ -445,7 +436,7 @@
   max-width: 100%;
   height: auto;
 }
-/* 深色主题切换双份 SVG(跟手动 toggle,不跟 OS) */
+/* 사이트 테마에 맞춰 두 SVG 중 하나를 표시한다. */
 .prose .mermaid-svg-dark {
   display: none;
 }
@@ -455,10 +446,10 @@ html[data-theme='dark'] .prose .mermaid-svg-light {
 html[data-theme='dark'] .prose .mermaid-svg-dark {
   display: block;
 }
-/* 代码视图:pre 去掉自身边框/底色/徽章/复制键(工具排已收编) */
+/* 코드 자체의 테두리와 중복 도구를 숨긴다. */
 .prose .mermaid-figure .mermaid-source {
   display: none;
-  margin: 2.2em 0 0; /* 让出工具排 */
+  margin: 2.2em 0 0; /* 도구 모음 공간 확보 */
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -474,7 +465,7 @@ html[data-theme='dark'] .prose .mermaid-svg-dark {
   display: block;
 }
 
-/* 切换动效:进入的视图轻微浮入 */
+/* 새 화면이 가볍게 떠오른다. */
 @media (prefers-reduced-motion: no-preference) {
   .prose .mermaid-figure[data-view='diagram'] .mermaid-canvas,
   .prose .mermaid-figure[data-view='code'] .mermaid-source {
@@ -508,12 +499,7 @@ html[data-theme='dark'] .prose pre.astro-code span {
   color: var(--color-text);
 }
 
-/* ---- 表格 ----
-   结构(rehype-tables 输出):.table-wrap > .table-frame > .table-scroll > table
-   - wrap:外边距与表号;frame:圆角、外框、滚动边缘阴影;scroll:横向滚动
-   - 表头用结构色青绿(CONTEXT.md:contrast = 结构、状态)淡染,斑马纹分行,首列加粗作行名
-   - 横向溢出时由 scripts/table-scroll.ts 写 data-scroll=start|mid|end,
-     驱动边缘阴影、冻结首列的分隔影和"左右滑动"提示 */
+/* 표의 바깥 여백과 번호, 둥근 테두리, 가로 스크롤을 분리한다. 스크롤 위치에 따라 그림자와 안내를 표시한다. */
 .prose .table-wrap {
   margin-block: 1.8em;
   counter-increment: prose-table;
@@ -535,7 +521,7 @@ html[data-theme='dark'] .prose pre.astro-code span {
   border-radius: var(--radius-block);
   background: var(--color-card);
   overflow: hidden;
-  /* outline 画在单元格底色之上,并跟随圆角 */
+  /* 셀 배경 위에 둥근 외곽선을 그린다. */
   outline: 1px solid var(--color-hairline);
   outline-offset: -1px;
 }
@@ -569,7 +555,7 @@ html[data-theme='dark'] .prose pre.astro-code span {
   vertical-align: top;
 }
 
-/* 尊重 Markdown 的 :---: / ---: 对齐(remark 输出 align 属性) */
+/* Markdown 정렬 설정을 따른다. */
 .prose :is(th, td)[align='center'] {
   text-align: center;
 }
@@ -604,25 +590,25 @@ html[data-theme='dark'] .prose pre.astro-code span {
   background: color-mix(in srgb, var(--color-contrast) 5%, var(--color-card));
 }
 
-/* 首列 = 行名 */
+/* 첫 열을 행 제목으로 사용한다. */
 .prose td:first-child {
   min-width: 0;
   font-weight: 600;
 }
 
-/* 命令、字段名独占一格时不折行 */
+/* 명령이나 필드 하나만 있는 셀은 줄바꿈하지 않는다. */
 .prose td:has(> code:only-child),
 .prose td code {
   white-space: nowrap;
 }
 
-/* 数字列(带对齐标记)按内容取宽 */
+/* 숫자 열은 내용에 맞춘다. */
 .prose td[align] {
   min-width: 0;
   white-space: nowrap;
 }
 
-/* 冻结首列:仅在横向溢出时才有可见效果 */
+/* 가로로 넘치면 첫 열을 고정한다. */
 .prose :is(th, td):first-child {
   position: sticky;
   left: 0;
@@ -633,7 +619,7 @@ html[data-theme='dark'] .prose pre.astro-code span {
   box-shadow: 6px 0 10px -6px color-mix(in srgb, var(--color-text) 28%, transparent);
 }
 
-/* 边缘阴影:还有内容没露出来的一侧 */
+/* 가려진 내용이 있는 쪽에 그림자를 표시한다. */
 .prose .table-frame::before,
 .prose .table-frame::after {
   content: '';
@@ -662,9 +648,9 @@ html[data-theme='dark'] .prose pre.astro-code span {
   opacity: 1;
 }
 
-/* 横向溢出提示:首次滚动后淡出 */
+/* 처음 스크롤하면 안내를 숨긴다. */
 .prose .table-wrap[data-scroll]::after {
-  content: '← 左右滑动查看 →';
+  content: '← 좌우로 밀어서 보기 →';
   display: block;
   margin-top: 0.4em;
   font-family: var(--font-ui);
@@ -678,7 +664,7 @@ html[data-theme='dark'] .prose pre.astro-code span {
   opacity: 0;
 }
 
-/* 窄列宽:表头允许折行,首列给出可读宽度,四列以上的正文列保底 9em,多出的交给横向滚动 */
+/* 좁은 화면에서는 머리글의 줄바꿈을 허용하고 첫 열의 너비를 확보한다. */
 @container (max-width: 560px) {
   .prose th {
     white-space: normal;
@@ -697,7 +683,7 @@ html[data-theme='dark'] .prose pre.astro-code span {
   }
 }
 
-/* 图片:墨色环替代灰边框,hover 轻抬提示可点击放大 */
+/* 본문 이미지를 살짝 띄워 확대할 수 있음을 알린다. */
 .prose img {
   border-radius: var(--radius-block);
   margin-inline: auto;
@@ -723,8 +709,7 @@ html[data-theme='dark'] .prose pre.astro-code span {
   }
 }
 
-/* 图片说明:浅灰斜体、接近正文大小,与正文拉开气质但不抢戏;
-   有说明的图自动编号 FIG. 01(等宽,与表号、代码语言徽章同一套标注字) */
+/* 그림 설명은 회색 기울임꼴로 표시하고 번호를 자동으로 붙인다. */
 .prose figure {
   margin: 2em 0;
 }
@@ -753,7 +738,7 @@ html[data-theme='dark'] .prose pre.astro-code span {
   color: var(--color-accent);
 }
 
-/* 公式(KaTeX 构建期渲染,见 astro.config) */
+/* 빌드 시 KaTeX로 변환한 수식 */
 .prose .katex {
   font-size: 1.05em;
 }
@@ -768,7 +753,7 @@ html[data-theme='dark'] .prose pre.astro-code span {
   white-space: nowrap;
 }
 
-/* 脚注 */
+/* 각주 */
 .prose .footnotes {
   margin-top: 3em;
   padding-top: 1.5em;

@@ -4,7 +4,7 @@ import type { TechLink } from '../data/links';
 
 interface Props {
   link: TechLink;
-  /** 所在分组的整组色调;缺省保持珊瑚精选样式 */
+  /** 그룹 색이 없으면 추천 항목의 산호색을 쓴다. */
   tone?: string;
 }
 
@@ -39,7 +39,7 @@ const { link, tone } = Astro.props;
     display: flex;
     flex-direction: column;
     padding: 20px;
-    /* 中性面:精选的身份由卡片形态承担,颜色只表示组色(data-tone) */
+    /* 카드 모양으로 추천 여부를, 색으로 그룹을 구분한다. */
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
@@ -56,8 +56,8 @@ const { link, tone } = Astro.props;
     color: var(--color-text);
   }
 
-  /* 环绕描边:贴边框路径画一圈,hover 从左上角顺时针长出(先快后慢),离开反向收回(先慢后快)。 */
-  /* 颜色跟随卡片身份:组色卡用 --gt,中性卡用灰色兜底。路径由 card-trace.ts 从顶部中心生成,使用 pathLength=100 归一化动画 */
+  /* 테두리를 시계 방향으로 그리고 역순으로 지운다. */
+  /* 그룹 색이 없으면 회색을 사용한다. */
   .card-trace {
     position: absolute;
     inset: -1px;
@@ -133,7 +133,7 @@ const { link, tone } = Astro.props;
     font-size: var(--text-sm);
     font-weight: var(--weight-label);
     line-height: 1.65;
-    /* 组色浸染底上 muted 对比度不足,向正文色混入 15% 兜底 */
+    /* 설명에 본문 색을 15% 섞어 대비를 높인다. */
     color: color-mix(in oklab, var(--color-muted) 85%, var(--color-text));
     flex: 1;
   }
@@ -144,14 +144,14 @@ const { link, tone } = Astro.props;
     font-size: var(--text-sm);
     font-weight: var(--weight-label);
     letter-spacing: 0.04em;
-    /* 组色浸染底上 contrast 对比度不足,向正文色混入 25% 兜底 */
+    /* 본문 색을 섞어 대비를 높인다. */
     color: color-mix(in oklab, var(--color-contrast) 75%, var(--color-text));
     background: var(--color-contrast-soft);
     padding: 2px 9px;
     border-radius: 999px;
   }
 
-  /* 组色(首页按所在分组的 tone 传入;Links 页由分组 section 级联,两者一致) */
+  /* 홈에서는 소속 그룹에서 색을 가져온다. */
   .tech-link-card[data-tone='steel'] {
     --gt: var(--color-steel);
     --gt-soft: var(--color-steel-soft);

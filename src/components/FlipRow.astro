@@ -1,10 +1,5 @@
 ---
-/**
- * 홈介绍区翻牌栏:两套内容在同一行定时垂直滚换。
- * - 悬停 / 键盘聚焦时暂停
- * - 指示点可手动切换
- * - prefers-reduced-motion 时固定显示第一栏
- */
+/** 홈 소개의 두 패널을 번갈아 표시한다. 마우스나 키보드로 선택하면 멈추고 표시점으로 전환할 수 있다. */
 import Icon from './Icon.astro';
 import { site } from '../data/site';
 import { u } from '../utils/url';
@@ -75,12 +70,10 @@ const { panels, interval } = site.flipRow;
   }
 
   .flip-viewport {
-    /* 面板用 grid 同格堆叠而非绝对定位，参与固有宽度计算;
-       注意不能写 flex:1:flex-basis:0 会把固有宽度贡献坍缩成 0,
-       翻牌栏又会退回去跟随 bio 行宽 */
+    /* 두 패널을 같은 그리드 칸에 겹쳐 고유 너비를 유지한다. flex:1은 너비 계산을 무효화한다. */
     display: grid;
     min-width: 0;
-    /* 栏高固定，两套内容在同一位置滚换 */
+    /* 높이를 고정하고 같은 자리에서 전환한다. */
     height: 36px;
     overflow: hidden;
   }
@@ -166,7 +159,7 @@ const { panels, interval } = site.flipRow;
     flex-shrink: 0;
   }
 
-  /* 视觉 8px 圆点,::after 扩出 24px 隐形热区(WCAG 2.5.8 目标尺寸) */
+  /* 8px 표시점에 24px 클릭 영역을 제공한다. */
   .flip-dot {
     position: relative;
     width: 8px;
@@ -194,7 +187,7 @@ const { panels, interval } = site.flipRow;
     transform: scale(1.25);
   }
 
-  /* 尊重减少动态偏好:固定第一栏 */
+  /* 동작 줄이기 설정에서는 첫 패널만 표시한다. */
   @media (prefers-reduced-motion: reduce) {
     .flip-panel {
       transition: none;
@@ -203,13 +196,13 @@ const { panels, interval } = site.flipRow;
 
   @media (max-width: 640px) {
     .flip-viewport {
-      /* 移动端铺满整行，chips 自然换行 */
+      /* 모바일에서는 전체 너비를 쓰고 항목을 줄바꿈한다. */
       flex: 1;
       height: auto;
       min-height: 36px;
     }
 
-    /* 移动端只渲染当前面板，宽度随容器 */
+    /* 모바일에서 활성 패널만 표시한다. */
     .flip-panel {
       display: none;
     }
@@ -256,7 +249,7 @@ const { panels, interval } = site.flipRow;
         timer = undefined;
       };
 
-      // 悬停或聚焦时暂停，不翻走正在看的内容
+      // 읽는 동안 전환을 멈춘다.
       root.addEventListener('mouseenter', stop);
       root.addEventListener('mouseleave', start);
       root.addEventListener('focusin', stop);

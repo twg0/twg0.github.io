@@ -31,8 +31,7 @@ import { u } from '../utils/url';
     margin-top: 96px;
     padding-block: 40px 48px;
     border-top: 1px solid var(--color-border);
-    /* 显式画布底:首页固定壁纸层(z:-1)全局存在,页脚必须自带底色;
-       其他页与 body 底色同色,视觉无变化 */
+    /* 홈 배경이 비치지 않게 하단에 본문 배경색을 적용한다. */
     background: var(--color-canvas);
     transition: background-color 0.35s ease;
   }
@@ -52,7 +51,7 @@ import { u } from '../utils/url';
     gap: 10px;
   }
 
-  /* 胶囊式图标 + 文字 */
+  /* 둥근 아이콘과 문구 */
   .footer-link {
     display: inline-flex;
     align-items: center;

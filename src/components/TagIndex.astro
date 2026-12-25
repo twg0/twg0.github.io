@@ -1,11 +1,5 @@
 ---
-/**
- * 태그:支持 索引(网格) / 列表 两种视图切换
- * - 热度分档:heat = 0.5·√(count/max) + 0.5·排名归一,再 min-max 拉伸铺满色域;
- *   色相沿色轮长路旅行:靛蓝 → 青 → 绿 → 黄 → 橙 → 褐红(oklch longer hue),
- *   明度彩度不变;作用于图标与边框(背景不动),由 --heat-pct 驱动
- * - 冒泡入场:延迟按标签名哈希固定(0~600ms),构建时注入，配置零负担
- */
+/** 태그를 격자 또는 목록으로 표시한다. */
 import Icon from './Icon.astro';
 import { u } from '../utils/url';
 
@@ -24,14 +18,14 @@ const rawHeatOf = (count: number) => {
   return 0.5 * sqrtPart + 0.5 * rankPart;
 };
 
-/* min-max 拉伸:最冷标签吃满靛蓝、最热吃满褐红,中间始终铺满整条色相路线 */
+/* 사용 빈도를 최솟값부터 최댓값까지 색상 범위에 맞춘다. */
 const raws = tags.map(([, c]) => rawHeatOf(c));
 const minRaw = Math.min(...raws);
 const maxRaw = Math.max(...raws);
 const heatOf = (count: number) =>
   maxRaw > minRaw ? (rawHeatOf(count) - minRaw) / (maxRaw - minRaw) : 0;
 
-/** 标签名 → 固定伪随机延迟，同一标签每次访问在同一时刻冒泡 */
+/** 태그 이름으로 일정한 표시 지연 시간을 구한다. */
 const popDelay = (name: string) => {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
@@ -146,12 +140,11 @@ const popDelay = (name: string) => {
     align-items: baseline;
     gap: 7px;
     padding: 8px 15px;
-    /* 柔光玻璃:半透明底 + 背景模糊,热度色相只留在边框与图标上 */
+    /* 반투명 배경을 흐리고 테두리와 아이콘에 빈도별 색을 적용한다. */
     background: color-mix(in oklab, var(--color-surface-raised) 62%, transparent);
     -webkit-backdrop-filter: blur(10px) saturate(1.2);
     backdrop-filter: blur(10px) saturate(1.2);
-    /* 热度色相:靛蓝 → 青 → 绿 → 黄 → 橙 → 褐红(longer hue 绕色轮长路),
-       明度彩度不变保持同一色系;图标实色,边框 48% 混合 */
+    /* 남색부터 청록, 초록, 노랑, 주황, 적갈색 순으로 변한다. */
     --heat-hue: color-mix(
       in oklch longer hue,
       var(--color-accent) var(--heat-pct, 0%),
@@ -171,13 +164,13 @@ const popDelay = (name: string) => {
   }
 
   .tag-chip:hover {
-    /* 同色淡底:吃自己的热度色,冷标签泛淡蓝、热标签泛淡珊瑚,不再统一跳珊瑚 */
+    /* 빈도별 색을 배경에 옅게 적용한다. */
     border-color: var(--heat-hue);
     background: color-mix(in oklab, var(--heat-hue) 14%, transparent);
     transform: translateY(-1px);
   }
 
-  /* 小标签图标:沿热度色相路线,冷标签靛蓝、热标签褐红 */
+  /* 태그 아이콘도 빈도에 따라 색을 정한다. */
   .tag-chip :global(.chip-tag-icon) {
     color: var(--heat-hue);
     flex-shrink: 0;
@@ -197,8 +190,7 @@ const popDelay = (name: string) => {
     color: var(--color-muted);
   }
 
-  /* 冒泡入场:JS+动效允许时先隐藏，转场结束后由 .ready 触发，
-     每个 chip 按 --pop-delay(标签名哈希)在不同时刻弹现 */
+  /* 화면 전환 후 이름별 지연 시간에 맞춰 표시한다. */
   :global(html[data-typewriter='on']) .tag-cloud.view-grid .tag-chip {
     opacity: 0;
   }
@@ -245,8 +237,7 @@ const popDelay = (name: string) => {
 
   function initTagIndex() {
     document.querySelectorAll<HTMLElement>('[data-tag-index]').forEach((root) => {
-      // 入场门控:astro:page-load 触发于转场开始(updateCallbackDone),
-      // 延迟 420ms 等转场播完再冒泡,否则被转场快照盖住
+      // 전환 애니메이션이 끝난 뒤 시작한다.
       window.setTimeout(() => root.classList.add('ready'), 420);
 
       const cloud = root.querySelector('[data-tag-cloud]');
@@ -262,7 +253,7 @@ const popDelay = (name: string) => {
         });
       });
 
-      // hover / 聚焦时篇数从 0 翻滚到真实值
+      // 포인터나 키보드로 선택하면 글 수를 0부터 올린다.
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reduced) return;
       root.querySelectorAll<HTMLElement>('.tag-chip').forEach((chip) => {

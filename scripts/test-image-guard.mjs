@@ -1,7 +1,4 @@
-/**
- * image-guard 的 vite 层单元测试:直接驱动插件钩子,不依赖 dev server。
- * 用法:node scripts/test-image-guard.mjs
- */
+/** 개발 서버 없이 이미지 보호 플러그인의 훅을 직접 검사한다. */
 import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,7 +14,7 @@ function ok(name) {
   console.log(`  ✓ ${name}`);
 }
 
-// ── vite 层:load 净化 content-assets.mjs ──
+// Vite에서 content-assets.mjs 정리
 const postsDir = path.join(tmp, 'src', 'profiles', 'active', 'posts');
 fs.mkdirSync(path.join(postsDir, 'image', 'a'), { recursive: true });
 fs.writeFileSync(path.join(postsDir, 'ok.md'), 'x');
@@ -40,42 +37,42 @@ plugin.configResolved({ root: tmp });
 const out = plugin.load(assetsFile);
 
 console.warn = origWarn;
-assert.ok(out, '有坏条目时 load 返回净化后的模块');
-assert.ok(out.includes('__GOOD__'), '好条目保留');
-assert.ok(!out.includes('__BAD__'), '坏条目被摘除');
-assert.ok(!out.includes('ghost'), '坏引用不出现在输出里');
-assert.ok(warnings.some((w) => w.includes('image-guard') && w.includes('ghost')), '摘除时打出告警');
-ok('load 净化 content-assets.mjs(摘坏留好 + 告警)');
+assert.ok(out, '잘못된 항목이 있으면 load가 정리한 모듈 반환');
+assert.ok(out.includes('__GOOD__'), '정상 항목 유지');
+assert.ok(!out.includes('__BAD__'), '잘못된 항목 제거');
+assert.ok(!out.includes('ghost'), '잘못된 참조 제외');
+assert.ok(warnings.some((w) => w.includes('image-guard') && w.includes('ghost')), '제거 시 경고 출력');
+ok('load content-assets.mjs 정리(잘못된 항목 제거 및 경고)');
 
-// 干净模块原样放行(返回 null)
+// 정상 모듈은 그대로 통과시킨다.
 const cleanFile = path.join(tmp, 'clean-assets.mjs');
 fs.writeFileSync(cleanFile, `import __G__ from "${goodId}";\nexport default new Map([[${JSON.stringify(goodId)}, __G__]]);\n`);
-assert.equal(plugin.load(cleanFile), null, '干净模块不干预');
-ok('干净模块原样放行');
+assert.equal(plugin.load(cleanFile), null, '정상 모듈은 처리하지 않음');
+ok('정상 모듈 유지');
 
-// resolveId:能解析的放行,不能解析的喂占位模块
-assert.equal(plugin.resolveId(goodId), null, '可解析引用放行');
+// resolveId는 누락 파일만 대체한다.
+assert.equal(plugin.resolveId(goodId), null, '유효한 참조 유지');
 const missing = plugin.resolveId(badId);
-assert.ok(missing?.startsWith('\0towardslight:missing-content-image:'), '坏引用走占位模块');
+assert.ok(missing?.startsWith('\0towardslight:missing-content-image:'), '잘못된 참조는 대체 모듈 사용');
 const mod = plugin.load(missing);
-assert.ok(mod.includes('data:image/svg+xml'), '占位模块导出 SVG data URI');
-ok('resolveId 兜底 + 占位模块');
+assert.ok(mod.includes('data:image/svg+xml'), '대체 모듈에서 내보내는 형식 SVG data URI');
+ok('resolveId 오류 시 대체 모듈 사용');
 
-// ── remark 层:缺失引用换占位,存在的引用不动 ──
+// remark는 올바른 참조를 보존한다.
 function mdast(url) {
   return { type: 'root', children: [{ type: 'paragraph', children: [{ type: 'image', url, alt: 'a' }] }] };
 }
 const file = { dirname: postsDir, path: path.join(postsDir, 'ok.md') };
 const missingTree = mdast('image/a/not-there.png');
 remarkImageGuard()(missingTree, file);
-assert.ok(missingTree.children[0].children[0].url.startsWith('data:image/svg+xml'), '缺失图换占位');
+assert.ok(missingTree.children[0].children[0].url.startsWith('data:image/svg+xml'), '누락 이미지 대체');
 const okTree = mdast('image/a/real.png');
 remarkImageGuard()(okTree, file);
-assert.equal(okTree.children[0].children[0].url, 'image/a/real.png', '存在的图不动');
+assert.equal(okTree.children[0].children[0].url, 'image/a/real.png', '기존 이미지 유지');
 const remoteTree = mdast('https://example.com/x.png');
 remarkImageGuard()(remoteTree, file);
-assert.equal(remoteTree.children[0].children[0].url, 'https://example.com/x.png', '远程图不动');
-ok('remark 层:缺失换占位 / 存在不动 / 远程不动');
+assert.equal(remoteTree.children[0].children[0].url, 'https://example.com/x.png', '원격 이미지 유지');
+ok('remark 처리 시 누락 이미지만 대체하고 기존 이미지와 원격 이미지 유지');
 
 fs.rmSync(tmp, { recursive: true, force: true });
-console.log(`\n全部通过:${passed} 组`);
+console.log(`\n전체 ${passed}개 검사 통과`);

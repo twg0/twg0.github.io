@@ -21,8 +21,8 @@ export async function getStaticPaths() {
     params: { slug: post.id },
     props: {
       post,
-      prev: posts[i + 1], // 时间更早的一篇
-      next: posts[i - 1], // 时间更晚的一篇
+      prev: posts[i + 1], // 더 오래된 글
+      next: posts[i - 1], // 더 최근 글
     },
   }));
 }
@@ -33,11 +33,7 @@ const { title, description, pubDate, updatedDate, category, tags, cover, coverAl
   post.data;
 const minutes = readingTime(post.body ?? '');
 
-/**
- * 封面双模式:
- * - `/images/...`(或 http)走 public/junction,原样引用
- * - 相对路径(如 image/my-post/cover.jpg)相对文章 .md 解析,经 Vite 资产管线输出
- */
+/** 공개 이미지 경로와 글 파일 기준 상대 경로를 모두 지원한다. */
 const postAssets = import.meta.glob<string>(
   '../../profiles/active/posts/**/*.{png,jpg,jpeg,webp,avif,gif,svg}',
   { eager: true, query: '?url', import: 'default' },
@@ -50,11 +46,11 @@ if (cover) {
     coverSrc = cover;
   } else {
     coverSrc = postAssets[`../../profiles/active/posts/${cover}`];
-    if (!coverSrc) console.warn(`[posts] 封面文件不存在:posts/${cover}(${post.id})`);
+    if (!coverSrc) console.warn(`[posts] 표지 파일이 없습니다:posts/${cover}(${post.id})`);
   }
 }
 
-// 封面亮度采样:视觉区标题/介绍按"处理后亮度"选文字色与遮罩(见 utils/image-luminance)
+// 표지 밝기에 맞춰 글자색과 마스크를 선택한다.
 const coverFsPath =
   cover && !/^https?:/.test(cover)
     ? cover.startsWith('/')
@@ -63,7 +59,7 @@ const coverFsPath =
     : undefined;
 const coverTreatment = imageTreatment(await sampleImageLuminance(coverFsPath, 'hero'));
 
-// 分享卡片图与结构化数据(BlogPosting)
+// 공유 이미지와 BlogPosting 구조화 데이터
 const ogImage = coverSrc ? new URL(coverSrc, Astro.site ?? Astro.url.origin).href : undefined;
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -83,7 +79,7 @@ const jsonLd = {
 <BaseLayout title={title} description={description} type="article" image={ogImage} jsonLd={jsonLd}>
   <ReadingProgress />
 
-  {/* 文章顶部视觉区:封面 + 居中的标题区;无封面时退化为纯色 + 标题 */}
+  {/* 표지가 없으면 단색 배경을 쓴다. */}
   <section
     class:list={['article-stage', { 'has-cover': coverSrc }]}
     data-img-mode={coverSrc ? (coverTreatment?.mode ?? null) : null}
@@ -111,7 +107,7 @@ const jsonLd = {
       )
     }
 
-    {/* 文章头部:标题、介绍、元信息居中于视觉区 */}
+    {/* 제목과 소개, 글 정보를 중앙에 배치한다. */}
     <header class="article-header">
       <div class="article-breadcrumb font-mono">
         <a href={u(`/categories/${encodeURIComponent(category)}`)} class="crumb-category">
@@ -158,8 +154,8 @@ const jsonLd = {
   <div class="shell-container article-wrap">
     <div class="article-layout">
       <FloatingMainCard overlap="stage" class="article-card">
-        {/* 正文(目录已拆出卡片) */}
-        {/* 正文(目录已拆出卡片) */}
+        {/* 목차를 분리한 본문 */}
+        {/* 목차를 분리한 본문 */}
         <TableOfContents headings={headings} variant="mobile" />
         <article class="prose">
           <Content />
@@ -168,17 +164,17 @@ const jsonLd = {
         <PostNavigation prev={prev} next={next} />
       </FloatingMainCard>
 
-      {/* 宽屏:目录外挂到卡片右侧的画布区 */}
+      {/* 넓은 화면에서는 카드 오른쪽에 목차를 둔다. */}
       <aside class="article-aside">
         <TableOfContents headings={headings} variant="desktop" />
       </aside>
     </div>
   </div>
 
-  {/* 中宽屏:侧边按钮 + 玻璃抽屉目录 */}
+  {/* 중간 너비에서는 서랍형 목차를 쓴다. */}
   <TocDrawer headings={headings} />
 
-  {/* 正文图片点击放大 */}
+  {/* 본문 이미지 확대 */}
   <ImageLightbox />
 </BaseLayout>
 
@@ -188,12 +184,12 @@ const jsonLd = {
     display: flex;
     align-items: center;
     justify-content: center;
-    /* 高度由内容驱动,避免头部组溢出:上留导航位,下留卡片重叠缓冲 */
+    /* 내용 높이에 맞추고 탐색 영역과 카드가 겹칠 여백을 남긴다. */
     min-height: clamp(360px, 46vw, 520px);
     padding: calc(var(--nav-height) + 56px) clamp(20px, 5vw, 48px) 128px;
     background: var(--color-canvas);
     overflow: hidden;
-    /* 标题区文字色:默认取主题色,有封面时由 data-img-mode 覆盖 */
+    /* 기본 테마 색을 표지에 맞춰 변경한다. */
     --astg-fg: var(--color-text);
     --astg-fg-2: var(--color-accent-text);
     --astg-fg-m: var(--color-muted);
@@ -203,9 +199,7 @@ const jsonLd = {
     min-height: clamp(280px, 34vw, 380px);
   }
 
-  /* 图上文字模式(与 Hero/PageVisualStage 同一套,见 utils/image-luminance)。
-     仅在背景真正揭示后套用(:has .is-loaded):图未到位时底下是主题画布色,
-     图上浅字落在亮底上会隐形,看起来像"标题等图片淡入才显示" */
+  /* 표지가 나타난 뒤에만 이미지용 글자색을 적용한다. */
   .article-stage[data-img-mode='on-dark']:has(.stage-backdrop.is-loaded) {
     --astg-fg: #f2f3ec;
     --astg-fg-2: color-mix(in oklab, var(--color-accent) 50%, #ffffff);
@@ -218,14 +212,14 @@ const jsonLd = {
     --astg-fg-m: rgba(27, 29, 26, 0.74);
   }
 
-  /* 深色主题:有封面一律收暗 + 浅字(同样等背景揭示后套用) */
+  /* 어두운 테마에서는 표지를 어둡게 하고 밝은 글씨를 쓴다. */
   :global(html[data-theme='dark']) .article-stage[data-img-mode]:has(.stage-backdrop.is-loaded) {
     --astg-fg: #f2f3ec;
     --astg-fg-2: color-mix(in oklab, var(--color-accent) 50%, #ffffff);
     --astg-fg-m: rgba(242, 243, 236, 0.78);
   }
 
-  /* 图到位/隐藏时,文字色随底色平滑过渡 */
+  /* 이미지와 글자색을 함께 전환한다. */
   .article-title,
   .article-desc,
   .article-meta {
@@ -253,7 +247,7 @@ const jsonLd = {
     background: linear-gradient(to bottom, var(--color-overlay) 0%, rgba(23, 25, 22, 0.3) 45%, var(--color-canvas) 98%);
   }
 
-  /* 模式遮罩:文字居中,中段均压,底部溶入画布 */
+  /* 중앙 글자 뒤를 어둡게 하고 아래쪽을 배경에 섞는다. */
   .article-stage[data-img-mode='on-dark'] .stage-scrim {
     background: linear-gradient(
       to bottom,
@@ -289,12 +283,12 @@ const jsonLd = {
     z-index: 10;
   }
 
-  /* 卡片与其他页面同宽(跟随壳层),由子组件渲染需要 :global */
+  /* 다른 페이지와 같은 카드 너비를 하위 요소에도 적용한다. */
   :global(.article-card) {
     width: 100%;
   }
 
-  /* 宽屏:整屏宽的卡片 + 外挂到更右侧的目录,组合居中 */
+  /* 넓은 화면에서는 카드와 오른쪽 목차를 함께 가운데 배치한다. */
   .article-layout {
     display: block;
   }
@@ -304,7 +298,7 @@ const jsonLd = {
   }
 
   @media (min-width: 1280px) {
-    /* 放宽壳层:整屏宽卡片 + 64 间距 + 280 目录 + 内边距 */
+    /* 카드와 64px 간격, 280px 목차 공간을 확보한다. */
     .shell-container.article-wrap {
       max-width: 1464px;
     }
@@ -321,18 +315,18 @@ const jsonLd = {
 
     .article-aside {
       display: block;
-      /* 与卡片的负 margin 重叠对齐,再上推一个卡片内边距 */
+      /* 카드 여백에 맞춰 목차 높이를 조절한다. */
       margin-top: clamp(-72px, -5vw, -40px);
       padding-top: clamp(24px, 5vw, 56px);
     }
 
-    /* 宽屏时隐藏文章内的移动目录 */
+    /* 넓은 화면에서는 본문 안의 목차를 숨긴다. */
     :global(.article-card .toc-mobile) {
       display: none;
     }
   }
 
-  /* 中宽屏(抽屉接管):隐藏卡内目录 */
+  /* 서랍을 사용할 때 본문 목차를 숨긴다. */
   @media (min-width: 768px) and (max-width: 1279px) {
     :global(.article-card .toc-mobile) {
       display: none;

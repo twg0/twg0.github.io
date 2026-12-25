@@ -1,7 +1,4 @@
-/**
- * rehype-tables 的单元测试:真实 remark 管线(from-markdown + GFM 表格 → to-hast → 插件 → to-html),
- * 不依赖 dev server。用法:node scripts/test-tables.mjs
- */
+/** 실제 GFM 표 변환 과정에서 rehype-tables를 검사한다. */
 import assert from 'node:assert';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmTable } from 'micromark-extension-gfm-table';
@@ -16,7 +13,7 @@ function ok(name) {
   console.log(`  ✓ ${name}`);
 }
 
-/** 跑一遍真实管线,返回 HTML;times 控制插件执行次数(验证幂等) */
+/** times만큼 반복해도 같은 HTML이 나오는지 확인한다. */
 function render(md, times = 1) {
   const mdast = fromMarkdown(md, { extensions: [gfmTable()], mdastExtensions: [gfmTableFromMarkdown()] });
   const hast = toHast(mdast);
@@ -24,49 +21,49 @@ function render(md, times = 1) {
   return toHtml(hast);
 }
 
-const TABLE = '| 指标 | 优化前 | 优化后 |\n| --- | ---: | :---: |\n| 帧率 | 12 | 58 |';
+const TABLE = '| 지표 | 최적화 전 | 최적화 후 |\n| --- | ---: | :---: |\n| 프레임 속도 | 12 | 58 |';
 
-// ── 三层包裹,顺序正确 ──
+// 세 겹의 요소 순서
 {
   const html = render(TABLE);
   assert.ok(
     html.startsWith('<div class="table-wrap"><div class="table-frame"><div class="table-scroll"><table>'),
-    '包裹顺序 wrap > frame > scroll > table',
+    '요소 순서 wrap > frame > scroll > table',
   );
-  assert.ok(html.endsWith('</table></div></div></div>'), '闭合顺序');
-  ok('三层包裹');
+  assert.ok(html.endsWith('</table></div></div></div>'), '닫는 순서');
+  ok('세 겹 구조');
 }
 
-// ── 对齐属性原样保留(prose.css 依赖 align 属性右对齐/居中) ──
+// CSS에 필요한 정렬 속성 유지
 {
   const html = render(TABLE);
-  assert.ok(html.includes('<td align="right">12</td>'), '右对齐');
-  assert.ok(html.includes('<td align="center">58</td>'), '居中');
-  ok('对齐属性保留');
+  assert.ok(html.includes('<td align="right">12</td>'), '오른쪽 정렬');
+  assert.ok(html.includes('<td align="center">58</td>'), '가운데 정렬');
+  ok('정렬 속성 유지');
 }
 
-// ── 幂等:重复执行不套娃 ──
+// 반복 실행 시 중복 방지
 {
   const once = render(TABLE, 1);
   const twice = render(TABLE, 2);
-  assert.strictEqual(twice, once, '两次执行结果一致');
-  assert.strictEqual((twice.match(/table-wrap/g) ?? []).length, 1, '只有一层 wrap');
-  ok('重复执行不重复包裹');
+  assert.strictEqual(twice, once, '두 번 실행해도 같은 결과');
+  assert.strictEqual((twice.match(/table-wrap/g) ?? []).length, 1, '한 겹만 사용 wrap');
+  ok('반복 실행 시 중복 방지');
 }
 
-// ── 一篇里多张表、嵌套在列表/引用里的表都包裹 ──
+// 여러 표와 목록 및 인용 안의 표 처리
 {
-  const html = render(`${TABLE}\n\n正文\n\n${TABLE}\n\n> ${TABLE.replace(/\n/g, '\n> ')}`);
-  assert.strictEqual((html.match(/class="table-wrap"/g) ?? []).length, 3, '三张表各自包裹');
-  assert.strictEqual((html.match(/<table>/g) ?? []).length, 3, '表格数量不变');
-  ok('多张表与嵌套表');
+  const html = render(`${TABLE}\n\n본문\n\n${TABLE}\n\n> ${TABLE.replace(/\n/g, '\n> ')}`);
+  assert.strictEqual((html.match(/class="table-wrap"/g) ?? []).length, 3, '표 세 개를 각각 처리');
+  assert.strictEqual((html.match(/<table>/g) ?? []).length, 3, '표 개수 유지');
+  ok('여러 표와 중첩된 표');
 }
 
-// ── 没有表格时不改动 ──
+// 표가 없는 문서 유지
 {
-  const md = '# 标题\n\n段落 | 不是表格';
-  assert.ok(!render(md).includes('table-wrap'), '无表格不包裹');
-  ok('无表格不改动');
+  const md = '# 제목\n\n문단 | 표가 아님';
+  assert.ok(!render(md).includes('table-wrap'), '표가 없으면 감싸지 않음');
+  ok('표가 없으면 그대로 유지');
 }
 
-console.log(`\n全部通过:${passed} 组`);
+console.log(`\n전체 ${passed}개 검사 통과`);

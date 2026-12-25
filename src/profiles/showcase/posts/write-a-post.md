@@ -1,19 +1,19 @@
 ---
-title: 从这里开始写博客
-description: 建一份独立内容档案，写好第一篇 Markdown，再用本地预览检查发布效果。
+title: 블로그 글쓰기 시작하기
+description: 개인 프로필을 만들고 첫 Markdown 글을 작성한 뒤 로컬에서 결과를 확인합니다.
 pubDate: 2026-11-19
-category: 博客搭建
-tags: [使用说明, 写作, Markdown]
+category: 블로그 구축
+tags: [사용법, 글쓰기, Markdown]
 cover: image/write-a-post/cover.webp
-coverAlt: 暖光里摊开的笔记本，象牙白与赭色的抽象油画
+coverAlt: 따뜻한 빛 속에 펼친 공책을 상아색과 황토색으로 그린 추상 유화
 featured: true
 ---
 
-这是 TowardsLight 的演示站。想用它写自己的博客，可以先在本地建一个档案，再发布一篇短文。标题、摘要和分类会随文章进入首页、归档和 RSS。
+TowardsLight 예시 사이트입니다. 로컬에 프로필을 만들고 짧은 글을 올려 보세요. 제목과 요약, 분류가 홈과 글 보관함, RSS에 함께 표시됩니다 RSS.
 
-## 建一份自己的档案
+## 개인 프로필 만들기
 
-在[模板仓库](https://github.com/iceforYuri/TowardsLight)根目录安装依赖，然后运行：
+[템플릿 저장소](https://github.com/iceforYuri/TowardsLight) 루트에서 의존성을 설치하고 다음 명령을 실행합니다:
 
 ```bash
 npm install
@@ -21,32 +21,32 @@ npm run new-profile -- personal
 npm run dev
 ```
 
-首次创建后，`personal/` 里的 `site.ts`、`links.ts`、`posts/` 和 `images/` 分别存放站点信息、链接、文章和公共图片。在根目录有 `personal/site.ts` 时，本地预览会自动读取它。已有独立内容仓库时，可以用 `SITE_PROFILE_DIR` 显式指定其目录。
+처음 생성한 `personal/`의 `site.ts`, `links.ts`, `posts/`, `images/`에는 각각 사이트 정보, 링크, 글, 공용 이미지를 저장합니다. 루트에 `personal/site.ts`가 있으면 로컬 미리 보기에서 자동으로 읽습니다. 별도 콘텐츠 저장소는 `SITE_PROFILE_DIR`로 지정할 수 있습니다.
 
-## 写第一篇文章
+## 첫 글 쓰기
 
-在档案的 `posts/` 下新建 `hello.md`，填好 YAML 元数据，再从二级标题开始写正文。文件名对应文章路径 `/posts/hello`。
+프로필의 `posts/`에 `hello.md`를 만듭니다. YAML 메타데이터를 채운 뒤 2단계 제목부터 본문을 씁니다. 파일명에 따라 주소는 `/posts/hello`가 됩니다 `/posts/hello`.
 
 ```yaml
 ---
-title: 我的第一篇文章
-description: 记下为什么开始写这个博客。
+title: 첫 번째 글
+description: 이 블로그를 시작한 이유를 기록합니다.
 pubDate: 2026-11-19
-category: 随笔
-tags: [写作, 日常]
+category: 수필
+tags: [글쓰기, 일상]
 draft: true
 ---
 ```
 
-### 加一张封面或插图
+### 표지 또는 삽화 추가하기
 
-把图片放到 `posts/image/hello/`。封面在元数据里写 `cover: image/hello/cover.webp`，用 `coverAlt` 描述画面。正文图可以写成 `![图片描述](image/hello/detail.webp)`。纯文字文章省略封面字段即可。
+이미지를 `posts/image/hello/`에 넣습니다. 메타데이터에 `cover: image/hello/cover.webp`를 쓰고 `coverAlt`에 그림을 설명합니다. 본문에는 `![이미지 설명](image/hello/detail.webp)`처럼 넣습니다. 텍스트만 있다면 표지 항목을 생략합니다.
 
-> [!TIP] 首页精选
-> 给想推荐的文章加上 `featured: true`，首页最多展示三篇。精选文章在首页近期列表中不会重复出现。
+> [!TIP] 홈 추천 글
+> 추천할 글에 `featured: true`를 추가하세요. 홈에 최대 세 편까지 표시하며 최근 글 목록에서는 중복을 피합니다.
 
-## 预览和发布
+## 미리 보기와 배포
 
-`npm run dev` 提供本地预览。写完将 `draft` 改为 `false`，再执行 `npm run frontmatter:check` 和 `npm run build`。构建产物在 `dist/`，可以交给静态托管平台。
+`npm run dev` 명령으로 로컬에서 미리 봅니다. 작성을 마치면 `draft`를 `false`로 바꾸고 `npm run frontmatter:check`와 `npm run build`를 실행합니다. `dist/`에 생성된 파일을 정적 호스팅 서비스에 배포할 수 있습니다.
 
-想在 VS Code 里完成同一套流程，可以使用 [TowardsLight 博客扩展](https://github.com/iceforYuri/TowardsLight_extension)，在侧栏编辑文章属性、插图和预览。
+VS Code에서는 [TowardsLight 블로그 확장 프로그램](https://github.com/iceforYuri/TowardsLight_extension)을 사용해 사이드바에서 글 속성과 삽화를 편집하고 미리 볼 수 있습니다.

@@ -1,8 +1,4 @@
-/**
- * 个人档案脚手架:node scripts/new-profile.mjs <目标目录>
- * 生成一套可直接编辑的档案骨架(site.ts / links.ts / posts / images),
- * site.ts 与 links.ts 复制自内置 showcase 档案,作为字段参考。
- */
+/** node scripts/new-profile.mjs <대상 폴더>로 개인 프로필과 예시 글을 만든다. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
@@ -10,7 +6,7 @@ import { execSync } from 'node:child_process';
 const target = process.argv[2] ?? 'personal';
 const dest = path.resolve(target);
 if (fs.existsSync(dest) && fs.readdirSync(dest).length > 0) {
-  console.error(`目标目录不为空: ${dest}`);
+  console.error(`대상 폴더가 비어 있지 않습니다: ${dest}`);
   process.exit(1);
 }
 
@@ -22,38 +18,38 @@ fs.mkdirSync(path.join(dest, 'posts'));
 fs.mkdirSync(path.join(dest, 'images'));
 
 const templatePost = `---
-title: '我的第一篇文章'
-description: '一句话摘要,显示在文章列表和分享卡片里'
+title: '첫 번째 글'
+description: '글 목록과 공유 카드에 표시할 한 줄 요약'
 pubDate: ${new Date().toISOString().slice(0, 10)}
-category: '随笔'
-tags: ['标签一', '标签二']
-# 没有封面就不写 cover;竖图可加 coverPosition: 'center 30%'
+category: '수필'
+tags: ['태그 하나', '태그 둘']
+# 표지가 없으면 cover를 생략합니다. 세로 사진은 다음 설정을 추가할 수 있습니다. coverPosition: 'center 30%'
 # cover: '/images/covers/example.png'
-# coverAlt: '封面描述'
+# coverAlt: '표지 설명'
 draft: true
 ---
 
-从这里开始写正文。
+여기부터 본문을 작성하세요.
 
-\`draft: true\` 表示草稿,不会出现在任何页面;改成 \`false\` 才会发布。
+\`draft: true\`로 설정한 초안은 어디에도 표시되지 않습니다. \`false\`로 바꾸면 공개됩니다.
 
-分类(category)直接写新名字即可创建新分类;
-想给它配图标和颜色,在 site.ts 的 categoryMeta 里加一条即可(不配则用默认样式)。
+새 분류는 category에 새 이름을 입력하면 생깁니다.
+아이콘과 색은 site.ts의 categoryMeta에 추가합니다(생략하면 기본 스타일 적용).
 `;
-fs.writeFileSync(path.join(dest, 'posts', '_模板.md'), templatePost);
+fs.writeFileSync(path.join(dest, 'posts', '_템플릿.md'), templatePost);
 
-// 部署流水线:从模板库的 git remote 解析 owner/repo,写入档案的 workflow
-let templateRepo = '你的用户名/模板库名';
+// 템플릿 저장소의 원격 주소에서 소유자와 이름을 읽어 배포 설정에 넣는다.
+let templateRepo = '사용자명/템플릿저장소';
 try {
   const url = execSync('git config --get remote.origin.url', { encoding: 'utf-8' }).trim();
   const m = url.match(/[:/]([^/:]+\/[^/]+?)(?:\.git)?$/);
   if (m) templateRepo = m[1];
 } catch {
-  /* 无 remote 时用占位符,用户自行替换 */
+  /* 원격 주소가 없으면 나중에 직접 입력한다. */
 }
-const deployYaml = `# 个人库 CI:push 后拉模板库最新 main 做完整构建,校验文章/配置合法
-# (部署由 Vercel 承担;模板更新无需任何动作,每次构建自动拉最新)
-name: 构建校验
+const deployYaml = `# 개인 저장소에 푸시하면 템플릿의 최신 main으로 전체 사이트를 빌드해 글과 설정을 검사합니다
+# (배포는 Vercel에서 담당하고 빌드마다 최신 템플릿을 가져옵니다)
+name: 빌드 검사
 
 on:
   push:
@@ -67,7 +63,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: data
-      # ② 模板(私有期间需要只读 PAT;模板库公开后可删掉 token 这行)
+      # ② 비공개 템플릿에는 읽기 전용 PAT가 필요합니다. 공개 후에는 token 줄을 삭제해도 됩니다.
       - uses: actions/checkout@v4
         with:
           repository: ${templateRepo}
@@ -79,7 +75,7 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: cd site && npm ci
-      - name: 构建(数据目录指向本仓库)
+      - name: 빌드(현재 저장소를 데이터 폴더로 사용)
         run: cd site && npm run build
         env:
           SITE_PROFILE_DIR: \${{ github.workspace }}/data
@@ -88,16 +84,16 @@ const workflowDir = path.join(dest, '.github', 'workflows');
 fs.mkdirSync(workflowDir, { recursive: true });
 fs.writeFileSync(path.join(workflowDir, 'ci.yml'), deployYaml);
 
-console.log(`档案骨架已生成: ${dest}`);
+console.log(`프로필 기본 파일을 만들었습니다: ${dest}`);
 console.log('');
-console.log('接下来:');
-console.log('  1. 编辑 site.ts(站点名/作者/bio/翻牌栏/分类配置)和 links.ts');
-console.log('  2. 把 _模板.md 复制改名开始写,draft 改 false 即发布');
-console.log('  3. 头像/封面图放进 images/,以 /images/... 引用');
+console.log('다음 단계:');
+console.log('  1. site.ts(사이트명, 작성자, 소개, 전환 패널, 분류 설정)와 links.ts를 수정합니다');
+console.log('  2. _템플릿.md를 복사하고 이름을 바꿔 작성합니다. draft를 false로 바꾸면 공개됩니다');
+console.log('  3. 프로필 사진과 표지는 images/에 넣고 /images/... 경로로 참조합니다');
 if (path.dirname(dest) === process.cwd()) {
-  console.log('  4. 该目录在项目内且已被 gitignore;作为独立仓库维护:');
-  console.log('     cd personal && git init && git remote add origin <你的私有库地址>');
-  console.log('  5. dev/build 会自动命中 personal/,无需环境变量');
+  console.log('  4. 이 폴더는 Git에서 제외되므로 별도 저장소에서 관리합니다:');
+  console.log('     cd personal && git init && git remote add origin <개인 저장소 주소>');
+  console.log('  5. dev/build 실행 시 personal/을 자동으로 찾아 환경 변수가 필요 없습니다');
 } else {
-  console.log(`  4. 预览: SITE_PROFILE_DIR=${dest} npm run dev`);
+  console.log(`  4. 미리 보기: SITE_PROFILE_DIR=${dest} npm run dev`);
 }

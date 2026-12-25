@@ -1,8 +1,5 @@
 ---
-/**
- * 正文图片灯箱:点击 .prose 内的图片放大查看。
- * 无依赖;ESC / 点击任意处关闭;打开时锁定页面滚动,关闭后焦点归还。
- */
+/** 본문 이미지를 선택하면 확대해서 보여 준다. */
 ---
 
 <div class="lightbox" data-lightbox hidden role="dialog" aria-modal="true" aria-label="이미지 확대 보기">
@@ -29,8 +26,7 @@
     transition: opacity 0.24s ease;
   }
 
-  /* display:flex 会压过 [hidden] 的 UA 样式,必须显式补回;
-     否则灯箱透明常驻,拦截全页点击且 close() 因 hidden=true 提前返回 */
+  /* flex가 hidden을 무효화해 투명한 창이 클릭을 가로채지 않도록 한다. */
   .lightbox[hidden] {
     display: none;
   }
@@ -120,7 +116,7 @@
     });
     box.addEventListener('click', close);
 
-    // 正文图片:可点击、可键盘触发;data-zoom-bound 防视图转场后重复绑定
+    // 마우스와 키보드를 지원하고 중복 등록을 막는다.
     document
       .querySelectorAll<HTMLImageElement>('.prose img:not([data-zoom-bound])')
       .forEach((el) => {
@@ -128,7 +124,7 @@
         el.setAttribute('tabindex', '0');
         el.setAttribute('role', 'button');
         el.setAttribute('aria-label', `이미지 확대 보기${el.alt ? `:${el.alt}` : ''}`);
-        // 加载失败的图(naturalWidth 为 0)不放大,避免灯箱里只剩 alt 文本
+        // 너비가 0인 이미지는 확대하지 않는다.
         const tryOpen = () => {
           if (el.complete && el.naturalWidth === 0) return;
           open(el.currentSrc || el.src, el.alt ?? '');

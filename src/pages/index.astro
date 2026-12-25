@@ -18,7 +18,7 @@ import { resolveImgMode } from '../utils/image-luminance';
 
 const posts = await getAllPosts();
 
-// 홈结构化数据(WebSite)
+// 홈의 WebSite 구조화 데이터
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
@@ -26,22 +26,21 @@ const jsonLd = {
   description: site.bio,
   inLanguage: 'ko',
 };
-// 精选文章:首页独立策展区块,最多 3편(按日期倒序);
-// 近期列表只排除"实际展出"的精选——超出上限的精选按日期自然回落,不会在首页消失
+// 추천 글은 최신순으로 최대 세 개 표시한다.
 const featuredPosts = posts.filter((p) => p.data.featured).slice(0, 3);
 const featuredIds = new Set(featuredPosts.map((p) => p.id));
 const recentPosts = posts.filter((p) => !featuredIds.has(p.id)).slice(0, 5);
-// 홈「常用去处」:读独立的 home 字段(featured 只管 Links 页卡片形态),最多 3 个
+// 홈에 표시할 링크는 home 필드로 구분한다.
 const homeLinks = techLinks.filter((l) => l.home).slice(0, 3);
-// 精选卡跟随所在分组的整组色调(分组没配 tone 则保持默认珊瑚)
+// 추천 카드는 소속 그룹의 색을 따른다.
 const groupTone = new Map<string, string | undefined>(
   linkGroups.map((g) => [g.id, (g as { tone?: string }).tone]),
 );
-// 统计行与身份组共用同一图上文字模式;壁纸层也挂在 .home-flow(采样有缓存,重复调用廉价)
+// 통계와 소개에 같은 배경 대비 설정을 사용한다.
 const hero = site.homeHero;
 const { imgMode, imgScrim, imgScrimDark } = await resolveImgMode(hero.background, hero.textMode, 'hero');
 
-// Hero 统计行:全部由内容集合在构建时算出;数字段经过打字光标时翻动计数
+// 빌드 시 통계를 계산하고 숫자에 전환 효과를 적용한다.
 type StatSegment = { t: 'text'; v: string } | { t: 'num'; v: number; d?: number };
 const firstPost = posts[posts.length - 1];
 const firstDate = firstPost ? formatDate(firstPost.data.pubDate) : '';
@@ -74,25 +73,19 @@ const statsSegments: StatSegment[] = firstPost
   : [{ t: 'text', v: '첫 글을 준비하고 있습니다' }];
 ---
 
-{/*
-  v2 规格(docs/specs/2026-10-03-home-wallpaper-hero.md):
-  .home-flow > 壁纸层(sticky 冻结) + hero(身份组) + 统计行(三态纯文字)
-           + .home-body(羽化幕布 .home-feather + 纯色画布) > 主卡片
-*/}
+{/* 홈은 배경과 소개, 통계, 배경이 이어지는 본문 카드로 구성한다. */}
 <BaseLayout jsonLd={jsonLd}>
   <div
     class="home-flow"
     data-img-mode={imgMode}
     style={imgMode ? `--img-scrim: ${imgScrim}; --img-scrim-dark: ${imgScrimDark}` : undefined}
   >
-    {/* 壁纸层:在 .home-flow 直属——sticky 冻结需要"轨道+一屏"的容器,
-        hero 不够高。轨道高度 = 100svh + L(锁底脚本写入),负 margin 抵消占位;
-        壁纸层 sticky top:0:行程内被轨道钳在视口(冻结),行程外停在轨道末随文档滚动 */}
+    {/* 배경을 홈 바로 아래 두고 한 화면에 고정 거리 L을 더한 만큼 이동 공간을 확보한다. */}
     {
       hero.background && (
         <div class="wallpaper-track">
           <div class="hero-backdrop img-reveal" aria-hidden="true" transition:name={stageMediaName(hero.background)}>
-            {/* 转场图层序:背景组始终压在卡片之下(转场名按图区分,见 utils/url) */}
+            {/* 화면 전환 시 배경은 카드 아래에 둔다. */}
             <style is:global set:html={`::view-transition-group(${stageMediaName(hero.background)}) { z-index: 1; }`} />
             <img
               src={u(optImage(hero.background))}
@@ -111,9 +104,7 @@ const statsSegments: StatSegment[] = firstPost
 
     <CenteredHero />
 
-    {/* 统计行:无背景纯文字,负 margin 骑入 hero 底缘重叠区(界锚=主卡片顶部);
-        上滚出视口底时被 sticky 收在底缘,读卡片时滚出视口消失。
-        打字机由 CenteredHero 的脚本统一驱动(.hero-stats 选择器) */}
+    {/* 통계는 소개 하단에 겹쳐 화면 아래에 고정하고 본문을 읽을 때는 사라지게 한다. */}
     <p class="hero-stats font-mono" data-typewriter>
       <span data-typewriter-text>{
         statsSegments.map((seg) =>
@@ -126,14 +117,12 @@ const statsSegments: StatSegment[] = firstPost
       }</span><span class="type-caret" data-typewriter-caret aria-hidden="true">_</span>
     </p>
 
-    {/* 羽化幕布:独立转场组,与壁纸同速率交叉淡化(此前是 .home-body 背景,
-        被烘焙进 root 快照瞬间全量出现,与壁纸的显现速率不兼容);
-        锚定卡片顶、随卡片滚动;上滚到顶时整幅离场,壁纸完整无羽化 */}
+    {/* 배경과 같은 속도로 사라지는 경계 레이어를 카드 상단에 맞춘다. */}
     <div class="home-body">
       <div class="home-feather" transition:name="home-feather" aria-hidden="true" />
       <div class="shell-container home-card-wrap">
         <FloatingMainCard overlap="none">
-        {/* 个人介绍 */}
+        {/* 자기소개 */}
         <section class="home-intro">
           <img
             decoding="async"
@@ -185,7 +174,7 @@ const statsSegments: StatSegment[] = firstPost
 
         <hr class="home-divider" />
 
-        {/* 精选文章:策展区块,仅在有精选时出现 */}
+        {/* 추천 글이 있을 때만 표시한다. */}
         {
           featuredPosts.length > 0 && (
             <>
@@ -200,7 +189,7 @@ const statsSegments: StatSegment[] = firstPost
           )
         }
 
-        {/* 近期文章:仅当存在非精选文章时出现(全部精选的极端期不留空列表) */}
+        {/* 추천 외의 글이 있을 때만 표시한다. */}
         {
           recentPosts.length > 0 && (
             <section>
@@ -213,7 +202,7 @@ const statsSegments: StatSegment[] = firstPost
 
         {(featuredPosts.length > 0 || recentPosts.length > 0) && <hr class="home-divider" />}
 
-        {/* 精选技术链接 */}
+        {/* 추천 기술 링크 */}
         <section>
           <SectionHeader title="프로젝트와 글" href={u('/links')} linkText="모든 링크" />
           <div class="featured-links">
@@ -223,7 +212,7 @@ const statsSegments: StatSegment[] = firstPost
 
         <hr class="home-divider" />
 
-        {/* 联系与订阅 */}
+        {/* 연락 및 구독 */}
         <section class="home-contact">
           <p class="contact-text">
             새 글은 <a href={u('/rss.xml')}>RSS</a>로 받아볼 수 있습니다. 이메일로도 연락해 주세요:
@@ -242,22 +231,18 @@ const statsSegments: StatSegment[] = firstPost
 <style>
   .home-flow {
     position: relative;
-    /* 阻隔壁纸层 margin 与外部的折叠(margin collapse),保证其自然位置精确 */
+    /* 배경과 외부 여백이 합쳐지지 않게 한다. */
     display: flow-root;
   }
 
-  /* 壁纸轨道:高度 = 100svh + L(锁底脚本写入),负 margin 抵消文档流占位。
-     L=0(未锁底/移动端)时轨道=一屏,壁纸层无钳制空间,自动等价纯随动 */
+  /* 배경 이동 높이는 한 화면과 L의 합이다. 모바일에서는 고정하지 않는다. */
   .wallpaper-track {
     height: 100svh;
     margin-bottom: calc(-1 * 100svh);
     pointer-events: none;
   }
 
-  /* 壁纸层:恰好一屏高(图片永按视口比例缩放)。sticky top 冻结:
-     行程内(scrollY<L)被轨道钳在视口顶 → 满屏不动;
-     行程外(scrollY≥L)停在轨道末,随文档一体上移。
-     纯 CSS 合成器行为,无 JS 逐帧补偿(JS 补偿在合成器滚动下晚一帧,会剧烈抖动) */
+  /* 한 화면 높이의 배경은 L까지 고정하고 이후에는 문서와 함께 움직인다. 스크롤 처리는 CSS에 맡긴다. */
   .hero-backdrop {
     position: sticky;
     top: 0;
@@ -270,14 +255,14 @@ const statsSegments: StatSegment[] = firstPost
     object-fit: cover;
   }
 
-  /* 顶部导航保护 + 文字区压暗;底部画布羽化已移交羽化幕布(.home-body) */
+  /* 상단 메뉴와 글자가 보이도록 배경을 어둡게 한다. */
   .hero-scrim {
     position: absolute;
     inset: 0;
     background: linear-gradient(to bottom, var(--color-overlay) 0%, transparent 28%);
   }
 
-  /* 深色主题兜底:仅在采样失败(无 data-img-mode)时上段再压一层 */
+  /* 밝기 측정에 실패한 경우의 어두운 테마 처리 */
   :global(html[data-theme='dark']) .home-flow:not([data-img-mode]) .hero-scrim {
     background: linear-gradient(
       to bottom,
@@ -314,14 +299,11 @@ const statsSegments: StatSegment[] = firstPost
     );
   }
 
-  /* 统计行:三态纯文字。负 margin 骑入卡片对 hero 的重叠区(重叠量与
-     FloatingMainCard overlap-hero 同式);天然位置在视口底之下时被
-     sticky 收在底缘;天然位置滚出视口上缘时正常离场。
-     它始终压在壁纸上,壁纸揭示后文字色切换为图上模式 */
+  /* 통계는 카드와 겹치는 위치에서 화면 아래에 고정하다가 위로 벗어난다. */
   .hero-stats {
     position: sticky;
     bottom: 12px;
-    z-index: 11; /* 压过幕布与卡片 */
+    z-index: 11; /* 경계와 카드 위에 표시한다. */
     display: block;
     width: fit-content;
     max-width: 88%;
@@ -340,7 +322,7 @@ const statsSegments: StatSegment[] = firstPost
     color: var(--color-accent-text);
   }
 
-  /* 壁纸揭示后(:has .is-loaded),统计行切换到图上文字色(与 hero 同体系) */
+  /* 배경이 표시되면 통계 글자색을 바꾼다. */
   .home-flow[data-img-mode='on-dark']:has(.hero-backdrop.is-loaded) .hero-stats {
     color: rgba(242, 243, 236, 0.74);
   }
@@ -365,12 +347,7 @@ const statsSegments: StatSegment[] = firstPost
     color: color-mix(in oklab, var(--color-accent) 50%, #ffffff);
   }
 
-  /* 羽化幕布(.home-feather):顶部 200px 透明→画布渐变,独立转场组
-     (home-feather),与壁纸同速率显现;.home-body 背景是 200px 处的硬切渐变——
-     透明段让壁纸透过来(实心画布会把壁纸盖死,羽化就失效了),实心段接续画布。
-     两层叠加 = 与原单渐变完全一致的合成。
-     页脚方向由 padding 承担间距,footer 的 margin-top 在首页归零,
-     保证画布色不间断盖到页脚 */
+  /* 상단 200px은 배경이 비치게 하고 이후에는 불투명한 바탕을 하단까지 이어 간다. */
   .home-feather {
     position: absolute;
     top: 0;
@@ -392,8 +369,7 @@ const statsSegments: StatSegment[] = firstPost
     margin-top: 0;
   }
 
-  /* 重叠量由统计行的负 margin 承载;卡片上间距 24px = 统计行与卡片的呼吸距离
-     (锁底脚本会自动吸收:hero 高度相应减少,卡片顶仍恒等于一屏) */
+  /* 통계의 음수 여백과 카드 위 24px 간격을 고려해 높이를 맞춘다. */
   .home-card-wrap :global(.overlap-none) {
     margin-top: 24px;
   }
@@ -460,7 +436,7 @@ const statsSegments: StatSegment[] = firstPost
     margin-top: 16px;
   }
 
-  /* 只有 1~2 张卡时限制最大宽度,避免单卡拉伸整行 */
+  /* 카드가 두 개 이하면 최대 너비를 제한한다. */
   .featured-posts:has(> :first-child:last-child),
   .featured-posts:has(> :nth-child(2):last-child) {
     grid-template-columns: repeat(auto-fill, minmax(260px, 360px));
@@ -473,7 +449,7 @@ const statsSegments: StatSegment[] = firstPost
     margin-top: 16px;
   }
 
-  /* 只有 1~2 张卡时限制最大宽度,避免单卡拉伸整行 */
+  /* 카드가 두 개 이하면 최대 너비를 제한한다. */
   .featured-links:has(> :first-child:last-child),
   .featured-links:has(> :nth-child(2):last-child) {
     grid-template-columns: repeat(auto-fill, minmax(240px, 340px));
@@ -521,7 +497,7 @@ const statsSegments: StatSegment[] = firstPost
   }
 
   @media (max-width: 640px) {
-    /* 移动端卡片重叠量为 28px */
+    /* 모바일에서는 28px 겹친다. */
     .hero-stats {
       margin-top: -28px;
     }
@@ -529,22 +505,7 @@ const statsSegments: StatSegment[] = firstPost
 </style>
 
 <script>
-  /**
-   * 横线锁底 + 进入偏移(v2 规格):
-   * - 锁底:调整 hero 高度,使卡片顶缘文档位置恒等于视口高——
-   *   由此页顶(scrollY=0)即满屏壁纸态停止位,构造保证无 overshoot;
-   * - 壁纸冻结:壁纸层 sticky bottom,其自然位置经 margin 放在 [L, L+100svh]——
-   *   行程内被钳到满屏(冻结),行程外随文档滚动;L=0 时自然位置 [0,100svh],
-   *   自动等价纯随动;
-   * - 身份组对齐:按实测 L/重叠量/统计行高反推 hero-content 上padding,
-   *   使组在 S0 可见区(视口顶~卡片顶)光学中心偏下 20px(贴向卡片、留出壁纸呼吸)——
-   *   不同档案的简介高度不同,固定 padding 无法兼顾;
-   * - 进入偏移 L = 卡片顶缘 → 简介线底缘的距离,进入时瞬时滚过 L,
-   *   简介线恰好压在视口底缘;
-   * - 内容(翻牌/换行/字体)或视口变化时重锁;锁底不可达(内容超高)时自然流;
-   * - 移动端(≤640px):停用锁底与进入偏移,自然流(满屏壁纸入场);
-   * - reload / 浏览器返回:交给滚动恢复,不干预。
-   */
+  /** 카드 상단을 첫 화면 하단에 맞추고 초기 스크롤 위치를 조절한다. */
   function entryOffset(): number {
     const card = document.querySelector<HTMLElement>('.home-card-wrap .main-card');
     const divider = document.querySelector<HTMLElement>('.home-card-wrap .home-divider');
@@ -563,35 +524,33 @@ const statsSegments: StatSegment[] = firstPost
     if (!hero || !content || !card || !stats) return false;
     hero.style.minHeight = '';
     content.style.paddingTop = '';
-    // 壁纸冻结行程:轨道高度 = 100svh + L(负 margin 抵消占位);
-    // 未锁底时 L=0,壁纸层无钳制空间(不冻结,纯随动)
+    // 배경 고정 거리만큼 이동 공간을 늘린다.
     const track = document.querySelector<HTMLElement>('.wallpaper-track');
     const setJourney = (v: number) => {
       if (!track) return;
       track.style.height = `calc(100svh + ${Math.round(v)}px)`;
       track.style.marginBottom = `calc(-100svh - ${Math.round(v)}px)`;
     };
-    // 移动端放不下完整编排:自然流(满屏壁纸入场)
+    // 모바일에서는 자연스러운 문서 흐름을 유지한다.
     if (window.matchMedia('(max-width: 640px)').matches) {
       setJourney(0);
       return false;
     }
     const cardTopDoc = card.getBoundingClientRect().top + window.scrollY;
     const delta = window.innerHeight - cardTopDoc;
-    // 卡片顶已在一屏之下:锁底不可达,自然流
+    // 카드가 화면 아래에 있으면 고정을 생략한다.
     if (delta <= 0) {
       setJourney(0);
       return false;
     }
     hero.style.minHeight = `${Math.round(hero.offsetHeight + delta)}px`;
-    // 身份组对准 S0 可见区光学中心偏下:padTop = L − 重叠量 + 统计行高 + 偏下量 20
-    // (下限 88 保证不与导航相碰;仍须低于 sticky 钳制线,否则进入态就误触发钉住/发光)
+    // 소개를 보이는 영역의 중심보다 조금 아래에 맞춘다.
     const L = entryOffset();
     const statsH = stats.offsetHeight;
     const overlap = -parseFloat(getComputedStyle(stats).marginTop) || 0;
     content.style.paddingTop = `${Math.max(88, Math.round(L - overlap + statsH + 20))}px`;
     setJourney(L);
-    // 身份组位置已变,通知发光编排重测钳制点
+    // 변경된 위치에 따라 빛 효과의 기준점을 다시 측정한다.
     document.dispatchEvent(new CustomEvent('hero:locked'));
     return true;
   }
@@ -621,8 +580,7 @@ const statsSegments: StatSegment[] = firstPost
   }
 
   initHeroLock();
-  // 硬加载且为全新进入(非浏览器返回):先锁底再偏移(此时整页已解析,不会被钳制);
-  // 软导航来到首页时脚本首次执行,navDir 由转场标记,返回则不偏移
+  // 브라우저 복원이 아닌 첫 방문에서만 위치를 조절한다.
   const navType = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
   if (navType === 'navigate' && document.documentElement.dataset.navDir !== 'back') {
     scrollToEntry();

@@ -1,8 +1,4 @@
-/**
- * 正文图片统一异步解码:markdown 渲染出的所有 <img> 自动加 decoding="async",
- * 大图解码不阻塞主线程(页面转场动画期尤为明显)。与 image-guard 互补:
- * 一个管"图在不在",一个管"图怎么解码"。
- */
+/** Markdown 본문 이미지는 비동기로 디코딩한다. */
 export function rehypeImageDecoding() {
   return (tree) => {
     const walk = (node) => {

@@ -1,8 +1,5 @@
 ---
-/**
- * 中宽屏(768–1279px)글 목차:
- * 页面右侧的小按钮，点击后从右侧滑出玻璃拟态目录抽屉。
- */
+/** 768~1279px 화면에서는 오른쪽 버튼으로 목차를 연다. */
 import Icon from './Icon.astro';
 import type { MarkdownHeading } from 'astro';
 
@@ -12,7 +9,7 @@ interface Props {
 
 const { headings } = Astro.props;
 const toc = headings.filter((h) => h.depth >= 1 && h.depth <= 6);
-// 与 TableOfContents 同一套归一化:按最小层级定顶级
+// 본문 목차와 같은 기준으로 제목 단계를 맞춘다.
 const minDepth = Math.min(...toc.map((h) => h.depth));
 const levelOf = (depth: number) => Math.min(depth - minDepth, 5);
 ---
@@ -126,7 +123,7 @@ const levelOf = (depth: number) => Math.min(depth - minDepth, 5);
     opacity: 1;
   }
 
-  /* 玻璃拟态抽屉:半透明 + 高斯模糊 */
+  /* 반투명 배경에 흐림 효과를 적용한다. */
   .drawer-panel {
     position: fixed;
     top: 0;

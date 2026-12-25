@@ -1,9 +1,4 @@
-/**
- * 正文宽表的滚动状态:给 .table-wrap 写 data-scroll=start|mid|end,无横向溢出时移除。
- * prose.css 据此显示边缘阴影、冻结首列的分隔影和"左右滑动"提示;
- * 溢出时让滚动区可被键盘聚焦(tabindex=0),否则不进入 Tab 顺序。
- * 由 astro:page-load 驱动,处理过的打 data-scroll-bound 标记,软导航不重复绑定。
- */
+/** 넓은 표의 가로 스크롤 위치를 바깥 요소에 표시한다. */
 export function initTableScroll(): void {
   document.querySelectorAll<HTMLElement>('.prose .table-wrap:not([data-scroll-bound])').forEach((wrap) => {
     const scroller = wrap.querySelector<HTMLElement>('.table-scroll');
@@ -22,7 +17,7 @@ export function initTableScroll(): void {
     };
 
     scroller.addEventListener('scroll', update, { passive: true });
-    // 表格自身也要观察:字体加载后列宽变化只改 scrollWidth,不改滚动区尺寸
+    // 글꼴에 따라 열 너비가 변하므로 표 자체도 관찰한다.
     const observer = new ResizeObserver(update);
     observer.observe(scroller);
     const table = scroller.querySelector('table');

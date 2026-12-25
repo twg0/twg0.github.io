@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// 构建真实生产页面再操作真实鼠标，不以 element.click() 绕过命中测试。
+// 빌드한 페이지에서 실제 마우스로 클릭 영역을 검사한다.
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const artifacts = await mkdtemp(join(tmpdir(), 'towardslight-nav-test-'));
 const engine = process.env.NAV_TEST_BROWSER || 'chromium';
@@ -32,7 +32,7 @@ function run(args) {
 
 async function clickAt(locator, hold = 0) {
   const box = await locator.boundingBox();
-  assert.ok(box, '目标必须可见');
+  assert.ok(box, '대상이 보여야 함');
   const page = locator.page();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -61,15 +61,15 @@ async function arm(page) {
 
 async function duringTransition(page) {
   await page.waitForFunction(() => window.__navTest.ready);
-  assert.equal(await page.evaluate(() => !!window.__navTest.finished), false, '必须在转场结束前检测');
+  assert.equal(await page.evaluate(() => !!window.__navTest.finished), false, '전환이 끝나기 전에 검사해야 함');
 }
 
 async function selected(page, href) {
-  // popstate 先改地址，Astro 随后才取回并替换页面；等当前页语义同步，而非只等 URL。
+  // 뒤로 가면 주소가 먼저 바뀌므로 Astro가 페이지를 교체할 때까지 기다린다.
   await page.waitForFunction((value) => document.querySelector('.dock-nav-item[aria-current="page"]')?.getAttribute('href') === value, href);
   assert.equal(await page.locator('.dock-nav-item[aria-current="page"]').getAttribute('href'), href);
   assert.equal(await page.locator('.mobile-link[aria-current="page"]').getAttribute('href'), href);
-  assert.equal(await page.evaluate(() => window.__navTest.header === document.querySelector('.site-header')), true, '导航节点不能重建');
+  assert.equal(await page.evaluate(() => window.__navTest.header === document.querySelector('.site-header')), true, '내비게이션 요소를 다시 만들면 안 됨');
 }
 
 async function test(name, fn, options = {}) {
@@ -79,7 +79,7 @@ async function test(name, fn, options = {}) {
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
     const url = message.location().url;
-    // 当前个人档案已有裸邮箱 href（缺 mailto:），全站预取会请求该地址；不在本次改动中修配置。
+    // 프로필의 mailto 없는 이메일 주소로 발생하는 미리 가져오기 요청은 검사에서 제외한다.
     const resource = new URL(url || base, base);
     if (message.text().includes('status of 404') && resource.origin === new URL(base).origin && /^\/[^/]+@[^/]+$/.test(decodeURIComponent(resource.pathname))) {
       knownEmail404s.push(url);
@@ -115,13 +115,13 @@ try {
       if (ready) break;
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    assert.ok(ready, '生产预览服务必须就绪');
+    assert.ok(ready, '미리 보기 서버가 준비되어야 함');
   }
   const browserType = { chromium, firefox, webkit }[engine];
-  assert.ok(browserType, `未知浏览器: ${engine}`);
+  assert.ok(browserType, `알 수 없는 브라우저: ${engine}`);
   browser = await browserType.launch({ headless: true });
 
-  await test('鼠标静止跨页:节点、放大宽度和液体轮廓全程保留，真实移出后才收回', async (page) => {
+  await test('포인터를 고정한 채 페이지를 바꿔도 요소와 확대 너비 및 곡선을 유지하고 벗어나면 축소', async (page) => {
     await arm(page);
     const link = page.locator('.dock-nav-item[href="/links"]');
     await link.hover();
@@ -136,17 +136,17 @@ try {
       function frame() { state.frames.push(sample()); if (!state.stop) requestAnimationFrame(frame); }
       requestAnimationFrame(frame);
     });
-    // 不再移动鼠标：只按下/松开，不能由测试里的 hover() 帮实现恢复动效。
+    // 포인터를 옮기지 않고 버튼만 눌렀다 놓아 효과가 복원되는지 확인한다.
     await page.mouse.down();
     await page.mouse.up();
     await page.waitForURL('**/links');
     await page.waitForTimeout(800);
     const state = await page.evaluate(() => { window.__stillDock.stop = true; return window.__stillDock; });
-    console.log('  静止指针记录:', JSON.stringify({ before: state.before, minWidth: Math.min(...state.frames.map(f => f.width)), minGrow: Math.min(...state.frames.map(f => f.grow)), minDepth: Math.min(...state.frames.map(f => f.depth)), events: state.events }));
-    assert.ok(state.before.width > 54 && state.before.depth > 12, '切页前必须已伸出');
-    assert.ok(state.frames.every(f => f.grow >= state.before.grow - 0.02), '不能因页面交换把 --grow 重置为 0');
-    assert.ok(state.frames.every(f => f.width >= state.before.width - 1), '切页期间按钮不能缩回');
-    assert.ok(state.frames.every(f => f.depth >= state.before.depth - 1), '切页期间液体轮廓不能变平');
+    console.log('  고정 포인터 기록:', JSON.stringify({ before: state.before, minWidth: Math.min(...state.frames.map(f => f.width)), minGrow: Math.min(...state.frames.map(f => f.grow)), minDepth: Math.min(...state.frames.map(f => f.depth)), events: state.events }));
+    assert.ok(state.before.width > 54 && state.before.depth > 12, '이동 전에 버튼이 확대되어야 함');
+    assert.ok(state.frames.every(f => f.grow >= state.before.grow - 0.02), '화면 교체로 초기화하면 안 되는 속성 0');
+    assert.ok(state.frames.every(f => f.width >= state.before.width - 1), '전환 중 버튼 너비 유지');
+    assert.ok(state.frames.every(f => f.depth >= state.before.depth - 1), '전환 중 배경 곡선 유지');
     await selected(page, '/links');
     await page.screenshot({ path: join(artifacts, 'stationary-after-transition.png') });
     await page.mouse.move(1200, 300);
@@ -154,7 +154,7 @@ try {
     assert.equal(await link.evaluate(el => el.style.getPropertyValue('--grow')), '0');
     assert.ok(await link.evaluate(el => el.getBoundingClientRect().width < 39));
   });
-  await test('转场尚未结束时真实移出，水波纹仍应收回而非被冻结', async (page) => {
+  await test('전환 도중 포인터가 벗어나면 물결 효과 해제', async (page) => {
     await arm(page);
     const link = page.locator('.dock-nav-item[href="/links"]');
     await link.hover();
@@ -170,7 +170,7 @@ try {
     assert.ok(await link.evaluate(el => el.getBoundingClientRect().width < 39));
   });
 
-  await test('按钮伸出胶囊边界的部分仍属于悬停区，移开才收回', async (page) => {
+  await test('탐색 막대 밖으로 나온 버튼 영역에서도 확대 유지', async (page) => {
     await arm(page);
     const link = page.locator('.dock-nav-item[href="/links"]');
     await link.hover();
@@ -179,7 +179,7 @@ try {
     const zone = await page.locator('[data-dock-zone]').boundingBox();
     const x = box.x + box.width / 2;
     const y = box.y + box.height - 3;
-    assert.ok(y > zone.y + zone.height, '必须覆盖按钮伸出胶囊底部的区域');
+    assert.ok(y > zone.y + zone.height, '막대 아래로 나온 버튼 영역도 검사해야 함');
     await page.mouse.move(x, y);
     await page.waitForTimeout(120);
     assert.ok(await link.evaluate(el => +el.style.getPropertyValue('--grow') > 0.9));
@@ -194,14 +194,14 @@ try {
     assert.equal(await link.evaluate(el => el.style.getPropertyValue('--grow')), '0');
   });
   for (const hold of [0, 350]) {
-    await test(`${hold ? '长按后松开' : '快速点松'}:转场中命中、悬停、连续导航`, async (page) => {
+    await test(`${hold ? '길게 눌렀다 놓기' : '짧게 클릭'}: 전환 중 대상 판정과 포인터 반응 및 연속 이동`, async (page) => {
       await arm(page);
       await clickAt(page.locator('.dock-nav-item[href="/links"]'), hold);
       await duringTransition(page);
       const target = page.locator('.dock-nav-item[href="/categories"]');
       const box = await target.boundingBox();
       const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('.dock-nav-item')?.getAttribute('href'), { x: box.x + box.width / 2, y: box.y + box.height / 2 });
-      assert.equal(hit, '/categories', '转场中必须命中真实图标，不能落到 HTML');
+      assert.equal(hit, '/categories', '전환 중 실제 아이콘이 선택되어야 하며 다음 요소는 제외 HTML');
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.evaluate(() => new Promise(requestAnimationFrame));
       assert.ok(await page.evaluate(() => window.__navTest.moves.includes('/categories')));
@@ -215,7 +215,7 @@ try {
     });
   }
 
-  await test('按下不导航，拖出后松开取消；键盘 Enter 正常激活', async (page) => {
+  await test('누른 채 밖으로 끌어 놓으면 이동 취소, Enter 키로 실행', async (page) => {
     await arm(page);
     const link = page.locator('.dock-nav-item[href="/links"]');
     const box = await link.boundingBox();
@@ -234,7 +234,7 @@ try {
     await selected(page, '/links');
   });
 
-  await test('前进后退同步选中态且只保留一份导航/遮罩', async (page) => {
+  await test('앞뒤 이동 시 선택 상태 동기화 및 내비게이션과 마스크 중복 방지', async (page) => {
     await arm(page);
     for (const href of ['/links', '/archive']) {
       await clickAt(page.locator(`.dock-nav-item[href="${href}"]`));
@@ -255,7 +255,7 @@ try {
   });
 
   for (const theme of ['light', 'dark']) {
-    await test(`${theme}:转场中导航未被背景覆盖、主题按钮仍响应`, async (page) => {
+    await test(`${theme}:전환 중에도 메뉴가 보이고 테마 버튼이 응답함`, async (page) => {
       await page.evaluate((value) => { localStorage.setItem('theme', value); document.documentElement.dataset.theme = value; }, theme);
       await arm(page);
       await clickAt(page.locator('.dock-nav-item[href="/links"]'));
@@ -269,14 +269,14 @@ try {
         const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0);
         return [...ctx.getImageData(x, y, 1, 1).data].slice(0, 3);
       }, { image: `data:image/png;base64,${screenshot.toString('base64')}`, x: Math.round(box.x + 60), y: Math.round(box.y + 10) });
-      assert.ok(actual.every((v, i) => Math.abs(v - expected[i]) < 12), `导航颜色被转场污染: ${actual} / ${expected}`);
+      assert.ok(actual.every((v, i) => Math.abs(v - expected[i]) < 12), `화면 전환 중 탐색 영역 색상 불일치: ${actual} / ${expected}`);
       const toggle = page.locator('.nav-actions [data-theme-toggle]');
       await clickAt(toggle);
       assert.equal(await page.locator('html').getAttribute('data-theme'), theme === 'light' ? 'dark' : 'light');
     });
   }
 
-  await test('移动端:转场中菜单可打开，导航后关闭，快速重开不被旧定时器隐藏', async (page) => {
+  await test('모바일 전환 중 메뉴 열기, 이동 후 닫기 및 빠르게 다시 열기', async (page) => {
     await arm(page);
     const menu = page.locator('[data-menu-button]');
     await clickAt(menu);
@@ -299,7 +299,7 @@ try {
     assert.equal(await menu.getAttribute('aria-expanded'), 'false');
   }, { viewport: { width: 390, height: 844 }, isMobile: engine !== 'firefox', hasTouch: true });
 
-  await test('移动端启动后切桌面，Dock 和尺寸重算仍然工作', async (page) => {
+  await test('모바일에서 데스크톱으로 전환하면 탐색 버튼과 크기를 다시 계산', async (page) => {
     await arm(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForTimeout(120);
@@ -319,7 +319,7 @@ try {
     assert.ok(Math.abs(sizes.width - sizes.path) < 2);
   }, { viewport: { width: 390, height: 844 } });
 
-  await test('减少动态偏好:导航、菜单与选中态正常', async (page) => {
+  await test('동작 줄이기 설정에서 탐색과 메뉴 및 선택 상태 확인', async (page) => {
     await arm(page);
     await clickAt(page.locator('.dock-nav-item[href="/links"]'));
     await page.waitForURL('**/links');
@@ -327,7 +327,7 @@ try {
     assert.equal(await page.locator('.nav-pill').evaluate((el) => el.classList.contains('has-skin')), false);
   }, { reducedMotion: 'reduce' });
 
-  await test('转场期间打开搜索，输入和关闭仍可用', async (page) => {
+  await test('전환 도중 검색창을 열고 입력한 뒤 닫기', async (page) => {
     await arm(page);
     await clickAt(page.locator('.dock-nav-item[href="/links"]'));
     await duringTransition(page);
@@ -339,7 +339,7 @@ try {
     assert.equal(await page.locator('html').getAttribute('data-search-open'), null);
   });
 
-  await test('慢请求进度条显示，导航结束后计时器和遮罩清理', async (page) => {
+  await test('느린 요청에 진행률을 표시하고 이동 후 타이머와 마스크 정리', async (page) => {
     await arm(page);
     await page.route('**/links', async (route) => {
       if (route.request().resourceType() === 'fetch') await new Promise((resolve) => setTimeout(resolve, 600));
@@ -356,7 +356,7 @@ try {
     assert.equal(await page.locator('html').evaluate((el) => el.style.getPropertyValue('--live-nav-mask')), '');
   });
 
-  await test('125% 布局缩放和高像素密度下命中与遮罩坐标一致', async (page) => {
+  await test('125% 확대와 높은 픽셀 밀도에서 클릭 영역과 마스크 좌표 일치', async (page) => {
     await page.evaluate(() => {
       const apply = (doc) => { const style = doc.createElement('style'); style.textContent = 'html { zoom: 1.25; }'; doc.head.append(style); };
       apply(document);
@@ -378,7 +378,7 @@ try {
     await page.screenshot({ path: join(artifacts, 'transition-zoom.png') });
   }, { deviceScaleFactor: 2 });
 
-  await test('无原生 View Transition 时仍可导航并同步状态', async (page) => {
+  await test('브라우저의 View Transition 지원 없이도 탐색과 상태 동기화 가능', async (page) => {
     await page.addInitScript(() => { document.startViewTransition = undefined; });
     await page.reload({ waitUntil: 'networkidle' });
     await page.evaluate(() => { window.__navTest = { header: document.querySelector('.site-header') }; });
@@ -387,7 +387,7 @@ try {
     await selected(page, '/links');
     assert.equal(await page.locator('#live-nav-mask').count(), 0);
   });
-  await test('真实触摸路径:转场中重开菜单并点其他页面', async (page) => {
+  await test('터치로 화면 전환 중 메뉴를 다시 열어 다른 페이지 선택', async (page) => {
     await arm(page);
     await page.locator('[data-menu-button]').tap();
     await page.locator('.mobile-link[href="/links"]').tap();
@@ -404,7 +404,7 @@ try {
     assert.equal(await page.locator('.mobile-actions .dock-tooltip').evaluate((el) => getComputedStyle(el).display), 'none');
   }, { viewport: { width: 390, height: 844 }, isMobile: engine !== 'firefox', hasTouch: true });
 
-  await test('运行时切换减少动态偏好后可停止并重新启用 Dock', async (page) => {
+  await test('동작 줄이기 설정 변경에 따른 탐색 효과 중지 및 재시작 Dock', async (page) => {
     await arm(page);
     const link = page.locator('.dock-nav-item[href="/links"]');
     await link.hover();
@@ -422,11 +422,11 @@ try {
     await page.waitForURL('**/links');
     await selected(page, '/links');
   });
-  assert.deepEqual(errors, [], '不能产生浏览器运行时错误');
-  if (knownEmail404s.length) console.log(`已记录既有档案问题: ${knownEmail404s.length} 次裸邮箱 href 的预取 404，未修改个人配置。`);
-  console.log(`\n${passed} 项导航回归通过 (${engine})。截图: ${artifacts}`);
+  assert.deepEqual(errors, [], '브라우저 실행 오류가 없어야 함');
+  if (knownEmail404s.length) console.log(`기존 프로필에서 mailto가 없는 이메일 링크를 미리 읽을 때 404 오류 ${knownEmail404s.length}건 발생. 개인 설정은 유지했습니다.`);
+  console.log(`\n${passed}개 탐색 회귀 검사 통과 (${engine}). 화면 캡처: ${artifacts}`);
 } finally {
-  console.log(`测试产物: ${artifacts}`);
+  console.log(`검사 결과물: ${artifacts}`);
   await browser?.close();
   server?.kill();
 }

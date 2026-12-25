@@ -1,16 +1,4 @@
-/**
- * mermaid 代码块构建期渲染(手绘风)。
- *
- * 管线:找 pre > code.language-mermaid → mermaid-isomorphic(playwright chromium)
- * 明暗主题各渲一份 SVG → 包成 figure(图/代码可切换),原代码块保留为「代码」视图
- * (复制按钮与语言徽章由 code-copy 与 langBadge 逻辑自动接管)。
- *
- * 手绘:look: 'handDrawn'(mermaid 内建 roughjs);handDrawnSeed 固定,
- * 保证构建产物可复现、可 diff。
- *
- * 兜底:chromium 不可用(CI 缺依赖等)或图源语法错误 → 保留原代码块并告警,
- * 构建不炸。与 image-guard 同一哲学。
- */
+/** 빌드 시 Mermaid 블록을 손그림 스타일의 밝은 테마와 어두운 테마용 그림으로 변환한다. */
 import { createMermaidRenderer } from 'mermaid-isomorphic';
 
 let renderer = null;
@@ -20,7 +8,7 @@ let seq = 0;
 const BASE_CONFIG = {
   look: 'handDrawn',
   handDrawnSeed: 42,
-  // 无头浏览器不保证有 CJK 手写字体;图形手绘、文字用通用族,避免豆腐块
+  // 브라우저의 동아시아 필기체 지원이 일정하지 않아 일반 글꼴을 쓴다.
   fontFamily: 'arial, sans-serif',
 };
 
@@ -29,22 +17,22 @@ async function renderDual(source) {
   try {
     renderer ??= createMermaidRenderer();
     const id = seq++;
-    // mermaid-isomorphic 共享浏览器不支持并发调用(结果会丢),明暗两份串行渲
+    // 공유 브라우저는 동시 렌더링을 지원하지 않는다.
     const light = (await renderer([source], { mermaidConfig: { ...BASE_CONFIG, theme: 'default' }, prefix: `mmd-l${id}-` }))[0];
     const dark = (await renderer([source], { mermaidConfig: { ...BASE_CONFIG, theme: 'dark' }, prefix: `mmd-d${id}-` }))[0];
-    if (!light || light.status !== 'fulfilled') throw light?.reason ?? new Error('渲染无结果');
-    if (!dark || dark.status !== 'fulfilled') throw dark?.reason ?? new Error('渲染无结果');
+    if (!light || light.status !== 'fulfilled') throw light?.reason ?? new Error('렌더링 결과 없음');
+    if (!dark || dark.status !== 'fulfilled') throw dark?.reason ?? new Error('렌더링 결과 없음');
     return [light.value.svg, dark.value.svg];
   } catch (e) {
-    console.warn('[mermaid] 渲染失败,保留为代码块:', e);
+    console.warn('[mermaid] 렌더링에 실패해 코드 블록을 유지합니다:', e);
     const msg = (e && (e.message || e.reason?.message)) || String(e);
-    // 语法错误只影响单图;浏览器/环境问题直接熔断,后续图不再尝试
+    // 구문 오류는 해당 그림만 건너뛰고 환경 오류가 나면 이후 렌더링도 중단한다.
     if (/browser|chromium|playwright|Executable|launch/i.test(msg)) broken = true;
     return null;
   }
 }
 
-/** 收集 hast 文本节点内容 */
+/** hast 텍스트 수집 */
 function textOf(node) {
   if (node.type === 'text') return node.value;
   return (node.children ?? []).map(textOf).join('');
@@ -52,7 +40,7 @@ function textOf(node) {
 
 function isMermaidPre(node) {
   if (node.type !== 'element' || node.tagName !== 'pre') return false;
-  // hast 属性是驼峰式:data-language → dataLanguage(langBadge transformer 在 shiki 阶段写入)
+  // hast의 속성 이름은 카멜 표기법을 쓴다.
   if (node.properties?.dataLanguage === 'mermaid') return true;
   const code = node.children?.find((c) => c.type === 'element' && c.tagName === 'code');
   const cls = code?.properties?.className;
@@ -78,10 +66,9 @@ export function rehypeMermaid() {
       const code = node.children.find((c) => c.type === 'element' && c.tagName === 'code');
       const source = textOf(code).trim();
       const dual = await renderDual(source);
-      if (!dual) continue; // 兜底:原样保留
+      if (!dual) continue; // 원본 유지
 
-      // 源码视图:保持 astro-code 结构(hast 属性驼峰式);dataCopyBound 让
-      // code-copy 跳过它——复制键收进 figure 的工具排,不在 pre 里重复注入
+      // 코드 화면에서 astro-code 구조를 유지한다.
       node.properties = node.properties || {};
       const existingCls = node.properties.className;
       const clsArr = Array.isArray(existingCls)
@@ -132,11 +119,11 @@ export function rehypeMermaid() {
                 properties: { className: ['mermaid-badge'] },
                 children: [{ type: 'text', value: 'mermaid' }],
               },
-              iconBtn('mmd-toggle', '切换图/代码', [
+              iconBtn('mmd-toggle', '그림과 코드 전환', [
                 [ICON_CODE, 'ic-code'],
                 [ICON_IMG, 'ic-img'],
               ]),
-              iconBtn('mmd-copy', '复制图源', [
+              iconBtn('mmd-copy', '그림 원본 복사', [
                 [ICON_COPY, 'ic-copy'],
                 [ICON_CHECK, 'ic-check'],
               ]),
@@ -161,7 +148,7 @@ export function rehypeMermaid() {
               },
             ],
           },
-          node, // 代码视图
+          node, // 코드 보기
         ],
       };
     }

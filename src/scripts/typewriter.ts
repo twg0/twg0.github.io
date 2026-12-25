@@ -1,21 +1,11 @@
-/**
- * 打字机 + 数字翻动。
- * 结构约定:
- *   [data-typewriter]            容器(打字中加 data-typing,打完加 data-done)
- *   ├── [data-typewriter-text]   文本节点 + 数字段(带 data-count-to 的 span)
- *   └── [data-typewriter-caret]  光标(打字时跟随位置,打完由 CSS 淡出)
- *
- * SSR 已输出全文;prefers-reduced-motion 或无 JS 时保持全文,不启动。
- * 数字段在打字光标经过时从 0 快速计数到目标值(ease-out),
- * 不阻塞后续打字——一行里多个数字依次翻动。
- */
+/** 문자를 차례로 출력하고 숫자 구간에 도달하면 숫자를 올린다. */
 
 export interface TypewriterOptions {
-  /** 每个字符的间隔 ms,默认 24 */
+  /** 글자 간격은 기본 24ms */
   charDelay?: number;
-  /** 开始前延迟 ms */
+  /** 시작 지연 시간(ms) */
   delay?: number;
-  /** 数字翻动时长 ms,默认 460 */
+  /** 숫자 전환은 기본 460ms */
   countDuration?: number;
   signal?: AbortSignal;
 }
@@ -35,7 +25,7 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/** 标点停顿:打到这些字符后多停几拍(charDelay 的倍数),模拟真实打字的呼吸感 */
+/** 문장 부호 뒤에는 글자 간격의 몇 배만큼 쉰다. */
 const PUNCT_PAUSE: Record<string, number> = {
   ',': 6,
   '，': 6,
@@ -96,7 +86,7 @@ export async function runTypewriter(
   for (const node of [...textEl.childNodes]) {
     if (node.nodeType === Node.TEXT_NODE) {
       const value = node.nodeValue ?? '';
-      // 模板缩进产生的纯空白节点(含换行)不参与打字
+      // 들여쓰기로 생긴 빈 텍스트는 제외한다.
       if (value.trim() === '' && value.includes('\n')) continue;
       segments.push({ node: node as Text, value });
     } else if (node instanceof HTMLElement && node.dataset.countTo !== undefined) {
@@ -112,8 +102,7 @@ export async function runTypewriter(
   if (opts.delay) await sleep(opts.delay, signal);
   if (signal?.aborted) return;
 
-  // 只锁行高(段落预留整行高度,打字时布局不跳);
-  // 宽度不锁——文字随打字逐字重新居中,从中心向两边펼치기
+  // 입력 중 높이만 고정해 레이아웃이 흔들리지 않게 한다.
   const h = textEl.offsetHeight;
   root.style.minHeight = `${h}px`;
 
@@ -134,12 +123,12 @@ export async function runTypewriter(
         seg.node.nodeValue = seg.value.slice(0, i);
         if (caret) textEl.appendChild(caret);
         await sleep(charDelay, signal);
-        // 标点处多停一拍
+        // 문장 부호에서 잠시 쉰다.
         const pause = PUNCT_PAUSE[seg.value[i - 1]];
         if (pause) await sleep(charDelay * pause, signal);
       }
     } else {
-      // 数字段:光标经过即开始翻动,不等待,继续向后打字
+      // 숫자 전환과 뒷부분 출력을 동시에 진행한다.
       seg.el.textContent = (0).toFixed(seg.decimals);
       if (caret) textEl.appendChild(caret);
       countUp(seg.el, seg.target, seg.decimals, opts.countDuration ?? 460, signal);
@@ -149,7 +138,7 @@ export async function runTypewriter(
   if (caret) textEl.appendChild(caret);
   root.dataset.done = 'true';
 
-  // 光标淡出后撤掉行高锁,恢复自然排版(窗口缩放时可自然回流)
+  // 커서가 사라지면 높이 고정을 풀어 화면 너비에 맞춰 재배치한다.
   window.setTimeout(() => {
     if (signal?.aborted) return;
     root.style.minHeight = '';

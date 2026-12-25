@@ -8,15 +8,12 @@ interface Props {
 }
 
 const { headings, variant } = Astro.props;
-// 正文 h1–h6 全进目录;按实际最小层级归一化——正文有 h1 时 h2 自动降一级,
-// 没有 h1 时 h2 即顶级;视觉层级 lv-0(顶级)到 lv-5,递进缩进弱化
+// 본문의 모든 제목을 가장 높은 제목 단계에 맞춰 정규화한다.
 const toc = headings.filter((h) => h.depth >= 1 && h.depth <= 6);
 const minDepth = Math.min(...toc.map((h) => h.depth));
 const levelOf = (depth: number) => Math.min(depth - minDepth, 5);
 
-// 桌面侧栏渐进折叠:默认只显示顶级;滚动进入某节时,펼치기其祖先链上各层的
-// 兄弟与当前节的下一级,离开立即收回。每条目记父节 slug 供脚本判定。
-// 移动面板与抽屉始终完整펼치기(它们是主动打开看结构的场景)。
+// 데스크톱에서는 최상위 항목과 현재 절의 하위 항목을 펼친다.
 type TocEntry = { h: (typeof toc)[number]; lv: number; parent: string };
 const items: TocEntry[] = [];
 const stack: { lv: number; slug: string }[] = [];
@@ -58,8 +55,7 @@ for (const h of toc) {
 {
   toc.length > 0 && variant === 'desktop' && (
     <nav class="toc-desktop" aria-label="글 목차">
-      {/* 只有「CONTENTS 标题 + 目录列表」是滚动区;
-          百分比钉在底部、进度轨道锚定可视高度,都不随列表滚动 */}
+      {/* 제목과 목록만 스크롤하고 진행률과 진행 막대는 고정한다. */}
       <div class="toc-scroll">
         <p class="toc-heading font-mono">CONTENTS</p>
         <ul>
@@ -93,20 +89,19 @@ for (const h of toc) {
     max-height: calc(100svh - 140px);
     display: flex;
     flex-direction: column;
-    /* 整个「脊柱+文字」单元按内容取宽,在 aside 栏内左右居中 */
+    /* 목차를 내용 너비에 맞춰 가운데 배치한다. */
     width: fit-content;
     max-width: 100%;
     margin-inline: auto;
     border-left: 1px solid var(--color-border);
   }
 
-  /* 滚动区:只有它在超长时滚动;滚动条隐藏——目录滚动是兜底行为,
-     不该成为视觉元素(当前位置由 is-current 与进度轨道表达) */
+  /* 긴 목록만 스크롤하고 스크롤 막대는 숨긴다. */
   .toc-scroll {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    /* 19px = 18px 原缩进 + 1px,给 is-current 指示条(left:-19px)留出不裁切的余量 */
+    /* 현재 항목을 표시할 공간을 1px 더 확보한다. */
     padding-left: 19px;
     scrollbar-width: none;
   }
@@ -131,8 +126,7 @@ for (const h of toc) {
     gap: 8px;
   }
 
-  /* 渐进折叠:li 自身做 0fr↔1fr 收放(不再按族分组);负 margin 抵消 flex gap,
-     折叠不留空位。非顶级初始即 collapsed(SSR 直出,JS 就位后按当前节펼치기) */
+  /* 각 목록 항목의 행 높이를 바꿔 빈자리 없이 접는다. */
   .toc-desktop li {
     display: grid;
     grid-template-rows: 1fr;
@@ -169,8 +163,7 @@ for (const h of toc) {
     -webkit-box-orient: vertical;
   }
 
-  /* 每行横线按 Range 量出的实际字宽单独绘制，便于独立反向和并行。
-     末端墨尾与亮边按可见宽度重排，不随整条线一起被横向缩放。 */
+  /* 각 줄의 실제 글자 너비를 측정해 밑줄을 따로 그린다. */
   .toc-desktop :global(.toc-ink-line) {
     position: absolute;
     height: 1.5px;
@@ -188,7 +181,7 @@ for (const h of toc) {
     will-change: width;
   }
 
-  /* 运动笔尖只是更淡的同色墨，不向正文色提深。 */
+  /* 선 끝은 같은 색을 옅게 쓴다. */
   .toc-desktop :global(.toc-ink-line::after) {
     content: '';
     position: absolute;
@@ -219,8 +212,7 @@ for (const h of toc) {
     color: var(--color-text);
   }
 
-  /* 当前小节:加粗 + 下划线 + 左侧指示条,全部随本级色相的全强度版本
-     (currentColor),不再让珊瑚压住所有级 */
+  /* 현재 절은 단계별 색을 유지한 채 굵기와 밑줄, 왼쪽 표시로 강조한다. */
   .toc-desktop a.is-current {
     font-weight: 600;
   }
@@ -248,15 +240,14 @@ for (const h of toc) {
     background: currentColor;
   }
 
-  /* 深层级收放已由渐进折叠取代(见上方 li.collapsed);保留 reduced-motion 兜底 */
+  /* 하위 항목도 같은 방식으로 접는다. */
   @media (prefers-reduced-motion: reduce) {
     .toc-desktop li {
       transition: none;
     }
   }
 
-  /* 阅读进度轨道:沿目录左缘生长。宿主 .toc-desktop 自身不滚动,
-     top:0/bottom:0 锚定的就是可视高度——列表再长轨道也不跟着延长 */
+  /* 진행 막대는 목록 길이에 관계없이 보이는 높이에 맞춘다. */
   .toc-rail {
     position: absolute;
     left: -1px;
@@ -277,7 +268,7 @@ for (const h of toc) {
   }
 
   .toc-percent {
-    flex-shrink: 0; /* 钉在目录底部,不随滚动区滚动 */
+    flex-shrink: 0; /* 하단에 고정한다. */
     padding-left: 19px;
     margin-top: 14px;
     font-size: var(--text-xs);
@@ -290,9 +281,7 @@ for (const h of toc) {
     display: none;
   }
 
-  /* 层级表达分工:lv-0~2(对应正文的章节级)用缩进阶梯区分;
-     lv-3~5(标注级)缩进与 lv-2 齐平,改用青色(contrast)+ 字号/透明度递进。
-     :not(.is-current) 保证当前小节的珊瑚指示不被层级色盖住 */
+  /* 상위 세 단계는 들여쓰기로 구분하고 하위 단계는 색과 크기로 구분한다. */
   .toc-desktop .lv-1 {
     padding-left: 14px;
   }
@@ -304,12 +293,9 @@ for (const h of toc) {
     padding-left: 26px;
   }
 
-  /* 层级配色:偶数级珊瑚(accent-text)、奇数级青(contrast),交替提供相邻区分;
-     随深度向 muted 淡化承担全局深度感,但 lv5 仍保留 55% 色相合量——
-     淡过头两色相会在深层趋同,交替就失去意义。
-     混合而非 opacity:两个端点对比度都 ≥4.5,混合不会跌穿 */
+  /* 산호색과 청록색을 번갈아 쓰고 단계에 따라 흐리게 하되 대비는 유지한다. */
   .toc-desktop .lv-0 a:not(.is-current) {
-    /* accent 直接上字对比度不足(4.16),用文字级 accent-text */
+    /* 대비가 높은 글자용 강조색을 사용한다. */
     color: var(--color-accent-text);
   }
 
@@ -329,9 +315,7 @@ for (const h of toc) {
     color: color-mix(in oklab, var(--color-accent-text) 78%, var(--color-muted));
   }
 
-  /* lv-3~5 字号触底 13px 下限,层级只靠色递进(opacity 会击穿对比度)。
-     字号必须与 :not(.is-current) 的颜色规则分离——否则聚焦时字号规则失效,
-     文字会跳回基础字号(16px)突然变大 */
+  /* 하위 단계의 최소 글자 크기는 13px이다. 현재 항목도 같은 크기를 유지한다. */
   .toc-desktop .lv-3 a,
   .toc-desktop .lv-4 a,
   .toc-desktop .lv-5 a {
@@ -409,7 +393,7 @@ for (const h of toc) {
     padding-left: 30px;
   }
 
-  /* 与桌面目录同一套层级色相:偶数级珊瑚、奇数级青、随深度向 muted 淡化 */
+  /* 서랍에서도 데스크톱과 같은 단계별 색을 사용한다. */
   .toc-panel .lv-0 a {
     color: var(--color-accent-text);
   }
@@ -462,7 +446,7 @@ for (const h of toc) {
       );
     }
 
-    // 滚动高亮当前小节(h1–h6);桌面目录与抽屉的链接同 slug,一对多映射
+    // 본문 스크롤에 따라 두 목차의 현재 항목을 갱신한다.
     const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')];
     if (links.length === 0) return;
     const map = new Map<string, HTMLAnchorElement[]>();
@@ -472,8 +456,7 @@ for (const h of toc) {
       map.set(l.dataset.tocLink!, arr);
     });
 
-    // 渐进折叠(仅桌面):条目可见 ⟺ 它是顶级,或父节在「当前节 ∪ 其祖先链」里;
-    // 离开某节其子级立即收回,不多펼치기。父链由 SSR 写在 data-parent 上
+    // 데스크톱에서는 최상위 항목과 현재 경로에 속한 항목의 자식만 표시한다.
     const tocItems = [...document.querySelectorAll<HTMLElement>('.toc-desktop [data-toc-item]')];
     const parentOf = new Map<string, string>();
     tocItems.forEach((el) => parentOf.set(el.dataset.tocItem!, el.dataset.parent ?? ''));
@@ -490,9 +473,7 @@ for (const h of toc) {
         el.setAttribute('aria-hidden', String(!vis));
       });
     };
-    // 当前节判定:位置线规则——最后一个顶部越过判定线(导航底缘 74+20=94px)
-    // 的标题为当前节;线以上没有标题(引言区)则不高亮。上下滚动对称,
-    // 锚点跳转与快速滚动天然正确。
+    // 내비게이션 아래 기준선을 마지막으로 지난 제목을 현재 절로 본다.
     const LINE = 94;
     const headingEls = [
       ...document.querySelectorAll<HTMLElement>('.prose :is(h1, h2, h3, h4, h5, h6)[id]'),
@@ -533,13 +514,13 @@ for (const h of toc) {
       line.fill.classList.remove('is-moving', 'is-tip-fading');
     };
 
-    /** 从当前实际长度反向；快速切换时按剩余距离缩短时长。 */
+    /** 현재 길이에서 반대로 움직이며 남은 거리에 맞춰 시간을 줄인다. */
     const animateInkLine = (line: InkLine, target: 0 | 1, delay: number): void => {
       clearInkActivity(line);
       const { fill, fullWidth } = line;
       const from = inkProgress(line);
       const targetWidth = fullWidth * target;
-      // 先冻结到当前宽度；可见宽度动画不会把固定长度的墨尾和亮端一起缩放。
+      // 현재 너비를 고정해 선 끝의 모양을 유지한다.
       fill.style.transition = 'none';
       fill.style.width = `${fullWidth * from}px`;
       void fill.offsetWidth;
@@ -563,7 +544,7 @@ for (const h of toc) {
       fill.style.transition = `width ${duration}ms ${INK_EASE} ${delay}ms`;
       fill.style.width = `${targetWidth}px`;
 
-      // 收束进入最后 10% 时提前抽掉亮端，避免左端残留亮点。
+      // 마지막 10%에서는 빛을 미리 없앤다.
       if (target === 0 && from > 0.1) {
         const tick = (): void => {
           if (generation !== line.generation) return;
@@ -584,7 +565,7 @@ for (const h of toc) {
       }, delay + duration);
     };
 
-    /** 每个视觉行各画一条实际字宽的墨线；快速切换时各线可独立反向。 */
+    /** 줄마다 글자 너비에 맞게 그려 독립적으로 되감을 수 있다. */
     const buildInk = (link: HTMLAnchorElement): InkLine[] => {
       const existing = inks.get(link);
       if (existing) return existing;
@@ -601,7 +582,7 @@ for (const h of toc) {
         fill.className = 'toc-ink-line';
         fill.setAttribute('aria-hidden', 'true');
         fill.style.left = `${rect.left - linkRect.left}px`;
-        // 下移 1.5px，并统一落在半像素相位；避免同一高度的两行被栅格化成 1/2 行。
+        // 1.5px 아래로 옮겨 반 픽셀 단위로 정렬한다.
         const inkTop = rect.bottom - linkRect.top - 0.75;
         fill.style.top = `${Math.floor(inkTop) + 0.5}px`;
         fill.style.width = '0px';
@@ -624,7 +605,7 @@ for (const h of toc) {
           stopTip(line);
           return;
         }
-        // 进入自上而下，退出自下而上；两侧同一拍开始。
+        // 위에서 아래로 나타나고 아래에서 위로 사라진다.
         const delay = entering ? i * INK_STAGGER_MS : (lines.length - 1 - i) * INK_STAGGER_MS;
         animateInkLine(line, entering ? 1 : 0, delay);
       });
@@ -637,10 +618,10 @@ for (const h of toc) {
       const nextAll = id ? (map.get(id) ?? []) : [];
       const nextDesktop = desktopLinksFor(id);
       links.forEach((link) => link.classList.remove('is-current'));
-      // 抽屉等其他目录仍沿用原有的 is-current 状态；动画只作用于桌面目录。
+      // 다른 목차는 기존 현재 항목 표시를 유지한다.
       nextAll.forEach((link) => link.classList.add('is-current'));
       applyVisibility(id);
-      // 两个方向并行：不等待旧项收完，也不让更早的收束排进队列。
+      // 이전 항목의 축소와 새 항목의 확대를 동시에 실행한다.
       previous.forEach((link) => transitionInk(link, false));
       nextDesktop.forEach((link) => transitionInk(link, true, immediate));
       currentId = id;
@@ -708,7 +689,7 @@ for (const h of toc) {
       once: true,
     });
 
-    // 目录初始位置与文章卡片的内容顶缘对齐(目录与正文两栏同高起读)
+    // 목차와 본문의 시작 높이를 맞춘다.
     const aside = document.querySelector<HTMLElement>('.article-aside');
     const card = document.querySelector<HTMLElement>('.article-card');
     if (aside && card) {
@@ -732,7 +713,7 @@ for (const h of toc) {
       );
     }
 
-    // 进度轨道 + 百分比
+    // 진행 막대와 백분율
     const rail = document.querySelector<HTMLElement>('[data-toc-rail]');
     const percent = document.querySelector<HTMLElement>('[data-toc-percent]');
     if (rail || percent) {

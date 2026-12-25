@@ -1,6 +1,6 @@
 import type { TransitionBeforeSwapEvent } from 'astro:transitions/client';
 
-/** 原生转场画在普通 DOM 上方。只让画面避开实时导航，鼠标仍由真实链接接收。 */
+/** 브라우저 전환 화면에서 실제 탐색 영역을 제외해 마우스 동작을 유지한다. */
 export function initNavTransition(header: HTMLElement) {
   if (!document.startViewTransition || header.querySelector('#live-nav-mask')) return;
   const ns = 'http://www.w3.org/2000/svg';
@@ -34,7 +34,7 @@ export function initNavTransition(header: HTMLElement) {
   const pill = header.querySelector<HTMLElement>('[data-dock-zone]')!;
   const path = pill.querySelector<SVGPathElement>('[data-pill-path]')!;
 
-  // 实际 tooltip/移动菜单的圆角轮廓，不用一整块矩形挖空背景。
+  // 도움말과 모바일 메뉴의 둥근 윤곽을 반영한다.
   const cutouts = [...header.querySelectorAll<HTMLElement>('.dock-tooltip, [data-mobile-panel]')].map((element) => {
     const group = document.createElementNS(ns, 'g');
     const shadow = document.createElementNS(ns, 'rect');
@@ -85,7 +85,7 @@ export function initNavTransition(header: HTMLElement) {
     } else {
       progress.setAttribute('width', '0');
     }
-    // 写在文档上，避免外部 CSS 的 url(#id) 被解析成样式文件 URL。
+    // 외부 CSS에서 참조 주소가 달라지지 않게 문서에 직접 지정한다.
     const url = `url("${new URL('#live-nav-mask', location.href).href}")`;
     if (document.documentElement.style.getPropertyValue('--live-nav-mask') !== url) {
       document.documentElement.style.setProperty('--live-nav-mask', url);
@@ -104,7 +104,7 @@ export function initNavTransition(header: HTMLElement) {
     cancelAnimationFrame(frame);
     tick();
     const finish = () => {
-      // 连续导航时，旧转场结束不能清理新转场的遮罩。
+      // 이전 전환 종료 시 새 전환의 마스크를 지우지 않는다.
       if (active !== transition) return;
       active = undefined;
       cancelAnimationFrame(frame);
@@ -113,7 +113,7 @@ export function initNavTransition(header: HTMLElement) {
     transition.finished.then(finish, finish);
   });
   document.addEventListener('astro:after-swap', () => {
-    // Astro 会替换 html 属性；新页捕获前恢复遮罩 URL 与当前几何。
+    // Astro가 문서를 교체한 뒤 캡처 전에 마스크 주소를 복원한다.
     if (active) refresh();
   });
 }

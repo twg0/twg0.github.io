@@ -1,8 +1,5 @@
 ---
-/**
- * 页面顶部视觉区域:可选背景图 + 页面标题 + 펼치기/折叠
- * 无图片时退化为纯色主题背景
- */
+/** 상단 배경과 제목, 접을 수 있는 소개 영역 */
 import Icon from './Icon.astro';
 import TitleFlip from './TitleFlip.astro';
 import { u, stageMediaName } from '../utils/url';
@@ -18,15 +15,15 @@ interface Props {
 }
 
 const { title, titleEn, description, image, meta } = Astro.props;
-// 构建期采样背景图底部(文字所在区)亮度:决定图上文字模式与遮罩强度
+// 빌드할 때 배경 하단의 밝기를 측정해 글자색과 마스크를 정한다.
 const imgLum = await sampleImageLuminance(image, 'stage');
 const treatment = imageTreatment(imgLum);
 const imgMode = treatment?.mode ?? null;
-// 打字机文本:去掉行尾句号，由闪烁的下划线光标接替终止符
+// 문장 끝 마침표를 깜박이는 커서로 대체한다.
 const typedDesc = description?.replace(/。\s*$/, '');
-// 纯英文副标题走蔡云汉行书(见 .desc-latin)
+// 영어 부제는 전용 글꼴로 표시한다.
 const descLatin = !!typedDesc && !/[^\x00-\x7F]/.test(typedDesc);
-/** meta 行拆段:数字包成计数段,打字光标经过时翻滚 */
+/** 통계 숫자를 분리해 커서가 지날 때 숫자를 전환한다. */
 const metaSegments = meta
   ? meta
       .split(/(\d+)/)
@@ -104,7 +101,7 @@ const metaSegments = meta
     padding-top: calc(var(--nav-height) + 60px);
     background: var(--color-canvas);
     overflow: hidden;
-    /* 文字色变量:默认取主题色,有背景图时由 data-img-mode 覆盖 */
+    /* 기본 테마 색을 사용하고 배경이 있으면 이미지에 맞춘다. */
     --stage-fg: var(--color-text);
     --stage-fg-2: var(--color-accent-text);
     --stage-fg-m: var(--color-muted);
@@ -150,9 +147,7 @@ const metaSegments = meta
   }
 
 
-  /* 图上文字模式:构建期按图片底部采样带亮度决定(见 utils/image-luminance)。
-     仅在背景真正揭示后套用(:has .is-loaded):图未到位时底下是主题画布色,
-     图上浅字落在亮底上会隐形,看起来像"标题等图片淡入才显示" */
+  /* 배경 하단의 밝기에 맞춘 글자색은 이미지가 표시된 후 적용한다. */
   .page-stage[data-img-mode='on-dark']:has(.stage-backdrop.is-loaded):not(.is-collapsed) {
     --stage-fg: #f2f3ec;
     --stage-fg-2: color-mix(in oklab, var(--color-accent) 50%, #ffffff);
@@ -165,13 +160,13 @@ const metaSegments = meta
     --stage-fg-m: rgba(27, 29, 26, 0.74);
   }
 
-  /* 图到位/隐藏时,文字色随底色平滑过渡(标题的 color 过渡已在内) */
+  /* 배경과 글자색을 부드럽게 전환한다. */
   .stage-desc,
   .stage-meta {
     transition: color 0.3s ease;
   }
 
-  /* 折叠后背景图隐藏,文字回落主题色(含深色主题) */
+  /* 접으면 배경을 숨기고 테마 색을 복원한다. */
   :global(html[data-theme='dark']) .page-stage[data-img-mode].is-collapsed,
   .page-stage[data-img-mode].is-collapsed {
     --stage-fg: var(--color-text);
@@ -198,7 +193,7 @@ const metaSegments = meta
   }
 
 
-  /* 深色主题:有图一律收暗 + 浅字(处理后亮度恒 <128) */
+  /* 어두운 테마에서는 이미지를 어둡게 하고 밝은 글씨를 쓴다. */
   :global(html[data-theme='dark']) .page-stage[data-img-mode] {
     --stage-fg: #f2f3ec;
     --stage-fg-2: color-mix(in oklab, var(--color-accent) 50%, #ffffff);
@@ -224,7 +219,7 @@ const metaSegments = meta
   .stage-title {
     font-family: var(--font-stage);
     font-size: clamp(44px, 6.5vw, 66px);
-    /* 艺术体单字重:写死 400,防浏览器合成加粗毁字形 */
+    /* 합성 굵기를 막기 위해 400으로 고정한다. */
     font-weight: 400;
     color: var(--stage-fg);
     overflow-wrap: anywhere;
@@ -233,7 +228,7 @@ const metaSegments = meta
       color 0.3s ease;
   }
 
-  /* 描述与 meta:grid 行高动画，折叠/펼치기对称平滑 */
+  /* 그리드 행 높이를 바꿔 접고 펼친다. */
   .stage-extra {
     display: grid;
     grid-template-rows: 1fr;
@@ -251,19 +246,19 @@ const metaSegments = meta
   .stage-desc {
     margin: 12px auto 0;
     max-width: 560px;
-    /* 副标题用我欲见你何惧春秋;艺术体字身小,字号补偿到视觉同高 */
+    /* 부제의 시각적 크기를 보정한다. */
     font-family: var(--font-stage);
     font-size: 23px;
     color: var(--stage-fg-m);
   }
 
-  /* 纯英文副标题:换蔡云汉行书(拉丁连笔) */
+  /* 영어 부제에는 필기체를 쓴다. */
   .stage-desc.desc-latin {
     font-family: var(--font-flip-en);
     letter-spacing: 0.02em;
   }
 
-  /* 下划线光标:零宽度占位(不占布局，不顶动文字),打完代替句号常亮闪烁 */
+  /* 밑줄 커서는 공간을 차지하지 않으며 마지막에 마침표를 대신한다. */
   .stage-desc .type-caret,
   .stage-meta .type-caret {
     display: inline-block;
@@ -281,7 +276,7 @@ const metaSegments = meta
     visibility: visible;
   }
 
-  /* 光标下移:desc 打完、meta 开时,desc 的光标淡出(meta 的光标成为终点) */
+  /* 통계 표시가 시작되면 커서를 다음 줄로 옮긴다. */
   [data-typewriter][data-caret='fade'][data-done='true'] .type-caret {
     animation: none;
     opacity: 0;
@@ -342,7 +337,7 @@ const metaSegments = meta
     transition: transform 0.3s ease;
   }
 
-  /* 折叠状态:与펼치기共用同一组可动画属性，双向平滑 */
+  /* 접기와 펼치기에 같은 전환 속성을 사용한다. */
   .page-stage.is-collapsed {
     min-height: 0;
   }
@@ -387,8 +382,7 @@ const metaSegments = meta
     });
   }
 
-  /* 描述 → meta 顺序打字,光标随行下移(desc 打完淡出,meta 的光标成为终点);
-     减少动态偏好时保持 SSR 全文 */
+  /* 설명 다음에 통계를 출력한다. 동작 줄이기 설정에서는 전체 문구를 유지한다. */
   let typeCtrl: AbortController | undefined;
 
   async function runStageSequence(signal: AbortSignal) {

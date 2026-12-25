@@ -1,17 +1,7 @@
-/**
- * 正文图片说明:把独占一段且写了 alt 的图片包成 figure + figcaption。
- *
- * 规则(规格 docs/specs:Q1 正文插图 / Q2 alt 为源 / Q3 无 alt 不显示):
- * - 仅当 img 是 <p> 的唯一内容(独占一行,Markdown 图片的自然形态)才包装;
- *   行内图片、链接里的图片不动;
- * - alt 为空或缺失 → 不显示说明(尊重"没写就是不想配");
- * - alt 是纯时间戳数字(Obsidian 粘贴自动产物,如 1790737185473)→ 视为未写,不显示;
- * - image-guard 的占位图(data:image/svg+xml)→ 永不显示说明(异常态不再配文字);
- * - figcaption 文本即 alt,与灯箱 caption、屏幕阅读器同源。
- */
+/** 한 문단에 설명이 있는 이미지만 있으면 figure와 figcaption으로 감싼다. */
 const PLACEHOLDER_MARK = 'data:image/svg+xml';
 
-/** Obsidian 粘贴的自动文件名(纯时间戳数字)不算有效说明 */
+/** Obsidian이 자동 생성한 숫자 파일명은 설명에서 제외한다. */
 const TIMESTAMP_ALT = /^\d{6,}$/;
 
 function isElement(node, name) {
@@ -49,7 +39,7 @@ export function rehypeImageFigcaption() {
                   },
                 ],
               };
-              continue; // figure 已成型,无需再深入这个 p
+              continue; // 이미 변환한 문단은 다시 탐색하지 않는다.
             }
           }
         }
