@@ -147,6 +147,13 @@ const statsSegments: StatSegment[] = firstPost
           />
           <div class="intro-body">
             <p class="intro-name font-display">{site.author}</p>
+            <img
+              class="solved-badge"
+              src="https://mazassumnida.wtf/api/v2/generate_badge?boj=fruit1445"
+              alt="fruit1445의 Solved.ac 프로필"
+              width="350"
+              height="170"
+            />
             <p class="intro-bio">{site.bio}</p>
             <FlipRow />
           </div>
@@ -197,6 +204,7 @@ const statsSegments: StatSegment[] = firstPost
         {
           recentPosts.length > 0 && (
             <section>
+              {import.meta.env.DEV && <a href="/write" data-astro-reload style="float:right;margin-left:1rem;color:var(--color-accent)">✎ 글쓰기</a>}
               <SectionHeader title="최근 글" count={posts.length} href={u('/archive')} linkText="모든 글" />
               <PostList posts={recentPosts} />
             </section>
@@ -416,6 +424,11 @@ const statsSegments: StatSegment[] = firstPost
     font-size: 22px;
     font-weight: 700;
     color: var(--color-text);
+  }
+
+  .solved-badge {
+    width: min(100%, 350px);
+    height: auto;
   }
 
   .intro-bio {

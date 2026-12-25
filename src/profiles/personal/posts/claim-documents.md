@@ -7,8 +7,8 @@ tags: [메리츠화재해상보험, Java, Spring, JavaScript, Oracle, XPlatform]
 draft: false
 ---
 
-**기간:** 2025.02 – 2025.04<br>
-**소속·역할:** 메리츠화재해상보험 · 서비스 설계·개발<br>
+**기간:** 2025.02 – 2025.04  
+**소속·역할:** 메리츠화재해상보험 · 서비스 설계·개발  
 **기술:** Java, Spring, JavaScript, Oracle, XPlatform
 
 ## 목표

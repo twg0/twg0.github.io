@@ -7,8 +7,8 @@ tags: [메리츠화재해상보험, JavaScript, WebSquare, XPlatform, Claude Cod
 draft: false
 ---
 
-**기간:** 2026.08 – 2026.09<br>
-**소속·역할:** 메리츠화재해상보험 · 기간계 손사 화면 개발 및 테스트<br>
+**기간:** 2026.08 – 2026.09  
+**소속·역할:** 메리츠화재해상보험 · 기간계 손사 화면 개발 및 테스트  
 **기술:** JavaScript, Claude Code, XPlatform, WebSquare
 
 ## 목표

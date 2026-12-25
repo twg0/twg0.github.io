@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { localWriter } from './scripts/local-writer.mjs';
 import sitemap from '@astrojs/sitemap';
 import { unified } from '@astrojs/markdown-remark';
 import remarkMath from 'remark-math';
@@ -39,7 +40,7 @@ export default defineConfig({
   integrations: [sitemap()],
   vite: {
     // 内容图片解析兜底(先于 astro 内部插件):缓存残留的失效引用喂占位图,不抛 ImageNotFound
-    plugins: [viteImageGuard()],
+    plugins: [viteImageGuard(), localWriter()],
     server: {
       watch: {
         // editor/(扩展,含上万个图标文件)和构建产物与站点渲染无关,

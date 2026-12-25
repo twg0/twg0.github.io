@@ -7,8 +7,8 @@ tags: [메리츠화재해상보험, Java, Spring, Oracle, Redis, RabbitMQ, Docke
 draft: false
 ---
 
-**기간:** 2025.08 – 2026.07<br>
-**소속·역할:** 메리츠화재해상보험 · 백엔드 설계·개발 및 운영<br>
+**기간:** 2025.08 – 2026.07  
+**소속·역할:** 메리츠화재해상보험 · 백엔드 설계·개발 및 운영  
 **기술:** Java, Spring, Oracle, Redis, RabbitMQ, Docker, Kubernetes
 
 ## 목표
