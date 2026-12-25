@@ -8,15 +8,15 @@ import { site as portfolio } from '../data/portfolio';
 ---
 
 <BaseLayout title="소개" description={portfolio.description}>
-  <PageVisualStage title="소개" description="백엔드 개발자 서재혁입니다." />
+  <PageVisualStage title="소개" description={portfolio.subtitle} />
   <div class="shell-container">
     <FloatingMainCard overlap="stage">
       <div class="about">
         <section class="intro">
-          <img src={portfolio.profileImage} alt="서재혁 프로필 사진" width="354" height="472" />
+          <img src={portfolio.profileImage} alt={portfolio.name + " 프로필 사진"} width="354" height="472" />
           <div>
-            <p class="eyebrow font-mono">BACKEND DEVELOPER</p>
-            <h2 class="font-display">서재혁</h2>
+            <p class="eyebrow font-mono">{portfolio.role.toUpperCase()}</p>
+            <h2 class="font-display">{portfolio.name}</h2>
             {portfolio.intro.map((paragraph) => <p>{paragraph}</p>)}
           </div>
         </section>
@@ -45,8 +45,8 @@ import { site as portfolio } from '../data/portfolio';
         <section>
           <h2 class="section-title font-display">연락</h2>
           <div class="contact">
-            <a href={`mailto:${portfolio.email}`}><Icon name="mail" size={18} /> {portfolio.email}</a>
-            <a href={portfolio.github} target="_blank" rel="noopener noreferrer"><Icon name="github" size={18} /> GitHub</a>
+            {portfolio.email && <a href={`mailto:${portfolio.email}`}><Icon name="mail" size={18} /> {portfolio.email}</a>}
+            {portfolio.github && <a href={portfolio.github} target="_blank" rel="noopener noreferrer"><Icon name="github" size={18} /> GitHub</a>}
           </div>
         </section>
       </div>

@@ -7,7 +7,7 @@ import { site as portfolio } from '../data/portfolio';
 import { u } from '../utils/url';
 ---
 
-<BaseLayout title="프로젝트" description="서재혁의 프로젝트 경험">
+<BaseLayout title="프로젝트" description={portfolio.name + "의 프로젝트 경험"}>
   <PageVisualStage title="프로젝트" titleEn="Projects" description="함께 만들고 배운 프로젝트입니다." meta={`${portfolio.projects.length}개 프로젝트`} />
   <div class="shell-container">
     <FloatingMainCard overlap="stage">
