@@ -1,3 +1,4 @@
+import { reviewService } from './review-service.mjs';
 import { homeStore } from './home-store.mjs';
 const home = homeStore(new URL('../src/',import.meta.url));
 import { readFile, writeFile, readdir, lstat } from 'node:fs/promises';
@@ -80,15 +81,23 @@ export function localWriter() {
     name: 'local-writer',
     apply: 'serve',
     configureServer(server) {
+      const review = reviewService();
       server.middlewares.use(async (req, res, next) => {
         const route = req.url.split('?')[0].replace(/\/$/, '');
-        if (!['/write','/write/save','/write/posts','/write/home'].includes(route)) return next();
+        if (!['/write','/write/save','/write/posts','/write/home','/write/review','/write/git','/write/review.js'].includes(route)) return next();
         const host = req.headers.host;
         res.setHeader('Cache-Control', 'no-store');
         res.setHeader('X-Frame-Options', 'SAMEORIGIN');
         if (!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress) ||
             !/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(host)) {
           res.writeHead(403).end();
+          return;
+        }
+        if (route.startsWith('/write/review') && req.method === 'GET') {
+          const js = route.endsWith('.js');
+          res.setHeader('X-Frame-Options','DENY');
+          res.setHeader('Content-Type',js?'text/javascript; charset=utf-8':'text/html; charset=utf-8');
+          res.end(await readFile(new URL(js?'./review.js':'./review.html',import.meta.url)));
           return;
         }
         if (route === '/write' && req.method === 'GET') {
@@ -108,7 +117,7 @@ export function localWriter() {
             return res.writeHead(400).end(JSON.stringify({error:'파일을 열 수 없습니다. 글 형식을 확인하세요.'}));
           }
         }
-        if (!['/write/home','/write/save'].includes(route) || req.method !== 'POST' ||
+        if ((route === '/write/git' && req.headers['x-local-writer'] !== '1') || !['/write/home','/write/save','/write/git'].includes(route) || req.method !== 'POST' ||
             req.headers.origin !== 'http://' + host || req.headers['content-type'] !== 'application/json') {
           res.writeHead(403).end();
           return;
@@ -121,6 +130,7 @@ export function localWriter() {
             raw += chunk;
             if (raw.length > (route === '/write/home' ? 12000000 : 2000000)) throw new Error('글 크기가 너무 큽니다.');
           }
+          if (route === '/write/git') return res.end(JSON.stringify(await review(JSON.parse(raw))));
           res.end(JSON.stringify(route === '/write/home' ? await home.save(JSON.parse(raw)) : await savePost(posts, JSON.parse(raw))));
         } catch (err) {
           res.statusCode = 400;
