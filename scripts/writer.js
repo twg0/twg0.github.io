@@ -10,7 +10,8 @@ const key = embedded ? 'blog:edit:'+embedded : 'blog:writer:v1';
 const fields = ['title','description','category','pubDate','tags','slug'];
 let draft = JSON.parse(localStorage.getItem(key) || '{}');
 if (embedded) {
-  $('open').hidden=$('fresh').hidden=document.querySelector('header a').hidden=true;
+  $('open').hidden=$('fresh').hidden=true;
+  document.querySelectorAll('header a').forEach(link=>link.hidden=true);
   $('post').hidden=true;
   try {
     const item=await getPosts('?slug='+encodeURIComponent(embedded));

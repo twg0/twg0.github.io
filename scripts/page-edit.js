@@ -26,6 +26,8 @@ root.innerHTML=`
   button:disabled{opacity:.5;cursor:default}
   .main{background:#215843;color:white}
   aside{position:fixed;right:18px;top:18px;z-index:1000;display:flex;gap:6px;padding:5px;border-radius:15px;background:white;box-shadow:0 3px 22px #14251b26}
+  aside{max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:flex-end}
+  aside a{color:#215843;text-decoration:none;align-self:center;padding:6px 10px;font-weight:600}
   aside select{background:white;border:0;width:140px}
   dialog{color:#243830;background:#fafbf9;border:0;border-radius:18px;width:min(620px,96vw);max-height:90dvh;padding:0;box-shadow:0 18px 100px #0003}
   dialog::backdrop{background:#101d1c80;backdrop-filter:blur(4px)}
@@ -50,7 +52,7 @@ root.innerHTML=`
   [hidden]{display:none!important}
   @media(max-width:1050px){aside{top:auto;bottom:18px;right:10px;font-size:13px}}
 </style>
-<aside><button id="article" hidden>✎ 글 수정</button><select aria-label="편집할 영역" hidden><option value="">편집할 영역</option></select><button class="main" id="mode"></button></aside>
+<aside><a href="/write/review" data-astro-reload target="_blank" rel="noopener">변경사항 · PR</a><button id="article" hidden>✎ 글 수정</button><select aria-label="편집할 영역" hidden><option value="">편집할 영역</option></select><button class="main" id="mode"></button></aside>
 <dialog><form><header><strong></strong><button id="close" type="button">취소</button></header>
 <section></section><footer><output role="alert"></output><button class="main" id="save">저장</button></footer></form></dialog>`;
 const $=s=>root.querySelector(s);
